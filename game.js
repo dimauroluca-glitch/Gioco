@@ -419,29 +419,14 @@ function draw() {
     ctx.fillRect(player.x, player.y, player.size, player.size); 
     ctx.shadowBlur = 0;
 
-    // Renderizzazione visiva dell'elmo del giocatore
+        // Renderizzazione visiva dell'elmo e del mirino di direzione del giocatore
     ctx.fillStyle = "#2f3542"; 
     ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2); 
     
-    // Mirino neon ciano che segue la direzione dello sguardo
     ctx.fillStyle = "#00d2d3"; 
     ctx.fillRect(player.x + (player.dirX * 5) + (player.size/2 - 2), player.y + (player.dirY * 5) + (player.size/2 - 2), 5, 4);
 
-    // Disegno grafico del joystick a schermo se l'area di sinistra rileva un touch attivo
-    if (joystick.active) {
-        ctx.shadowBlur = 10; 
-        ctx.shadowColor = "#00d2d3";
-        ctx.strokeStyle = "rgba(0, 210, 211, 0.4)"; 
-        ctx.lineWidth = 2;
-        ctx.beginPath(); 
-        ctx.arc(joystick.startX, joystick.startY, 40, 0, Math.PI * 2); 
-        ctx.stroke();
-        ctx.fillStyle = "rgba(0, 210, 211, 0.7)"; 
-        ctx.beginPath(); 
-        ctx.arc(joystick.curX, joystick.myY, 16, 0, Math.PI * 2); 
-        ctx.fill();
-        ctx.shadowBlur = 0;
-    }
+    // RIMOSSO COMPLETAMENTE: Il blocco che disegnava il joystick azzurro sul Canvas è stato eliminato per pulire la visuale!
 
     // Disegno grafico delle particelle attive (esplosione, fumo, morte)
     particles.forEach(p => { 
@@ -468,7 +453,7 @@ if (localStorage.getItem("offline_has_save") === "true") {
 updateRecordsUI(); 
 updateShopPrices();
 
-// Definizione del loop di gioco infinito basato sui fotogrammi del browser
+// Funzione principale del ciclo di gioco infinito basato sui fotogrammi del browser
 function gameLoop() { 
     update(); 
     draw(); 

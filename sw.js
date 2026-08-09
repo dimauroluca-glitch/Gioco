@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-rpg-v20'; // Aggiornato a v20 per sbloccare i 100 piani e 40 tier
+const CACHE_NAME = 'neon-rpg-v30'; // Saltiamo a v30 per forzare la pulizia radicale della cache
 const ASSETS = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ self.addEventListener('activate', (e) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
-            return caches.delete(key);
+            return caches.delete(key); // Cancella i vecchi file JavaScript buggati
           }
         })
       );

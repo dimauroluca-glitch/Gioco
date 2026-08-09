@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>RPG Neon Dungeon - Dual HUD Bars</title>
+    <title>RPG Neon Dungeon - Expansion Pack</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,13 +17,23 @@
     <!-- Schermata di Game Over -->
     <div id="gameOverScreen" class="overlay hidden">
         <h1 class="redNeonText">EROE CADUTO</h1>
-        <p>La run corrente è azzerata. Si riparte dal Piano 1, ma i record restano salvati.</p>
+        <p>Run azzerata! Si riparte dal Piano 1, ma i tuoi record restano salvati.</p>
         <div id="statsSummary">Piano Massimo: <span id="summaryFloor">1</span> | Livello: <span id="summaryLevel">1</span></div>
         <button id="restartBtn" class="actionBtn redBtn">RICOMINCIA RUN</button>
     </div>
 
-    <!-- Interfaccia di Gioco -->
-    <div id="floorTitle">PIANO: 1 (REGIONE: NEON)</div>
+    <!-- Schermata di Pausa Esterna -->
+    <div id="pauseScreen" class="overlay hidden">
+        <h1 class="neonText" style="color: #ffd700; text-shadow: 0 0 10px #ffd700;">GIOCO IN PAUSA</h1>
+        <p>L'azione è congelata. Tocca il pulsante sotto per riprendere la scalata del dungeon.</p>
+        <button id="resumeBtn" class="actionBtn">RIPRENDI GIOCO</button>
+    </div>
+
+    <!-- Interfaccia di Gioco con Tasto Pausa Integrato -->
+    <div id="topHeader">
+        <div id="floorTitle">PIANO: 1 (REGIONE: NEON)</div>
+        <button id="pauseBtn">Ⅱ</button>
+    </div>
     <div id="classTitle">Classe: Recluta</div>
 
     <div id="gameUi">
@@ -43,16 +53,11 @@
         <div>💍 <span id="ringEq">Nessuno</span></div>
     </div>
 
-    <!-- CONTENITORE CANVAS CON DOPPIA BARRA STATISTICHE STATICA -->
     <div id="canvasContainer">
-        <!-- Nuova Barra della Vita Rossa (HP) -->
         <div id="hpBarContainer">
             <div id="hpBarFill"></div>
         </div>
-
         <canvas id="gameCanvas" width="450" height="450"></canvas>
-        
-        <!-- Nuova Barra dell'Esperienza Azzurra (EXP) -->
         <div id="expBarContainer">
             <div id="expBarFill"></div>
         </div>

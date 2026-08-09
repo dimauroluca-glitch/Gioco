@@ -1,7 +1,7 @@
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('Cyber Overhaul Pronto Offline!', reg.scope))
+            .then(reg => console.log('Gioco pronto offline v20!', reg.scope))
             .catch(err => console.log('Errore offline:', err));
     });
 }
@@ -9,7 +9,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const hpLabel = document.getElementById("hpLabel"), maxHpLabel = document.getElementById("maxHpLabel"), hpBarFill = document.getElementById("hpBarFill");
+const hpLabel = document.getElementById("hpLabel"), maxHpLabel = document.getElementById("maxHpLabel");
 const levelLabel = document.getElementById("levelLabel");
 const expBarFill = document.getElementById("expBarFill"); 
 const goldLabel = document.getElementById("goldLabel");
@@ -21,55 +21,36 @@ const classTitle = document.getElementById("classTitle"), floorTitle = document.
 const startScreen = document.getElementById("startScreen"), gameOverScreen = document.getElementById("gameOverScreen");
 const summaryFloor = document.getElementById("summaryFloor"), summaryLevel = document.getElementById("summaryLevel");
 
-// DATABASE BILANCIATO ESTESO A 20 LIVELLI DI PROGRESSIONE
-const weaponTiers = [
-    { name: "Spada Legno", damage: 25, cost: 0 }, { name: "Spada Ferro", damage: 35, cost: 40 },
-    { name: "Spada Rame", damage: 48, cost: 80 }, { name: "Spada Bronzo", damage: 62, cost: 130 },
-    { name: "Spada Acciaio", damage: 78, cost: 200 }, { name: "Lama Affilata", damage: 95, cost: 290 },
-    { name: "Lama Antica", damage: 115, cost: 400 }, { name: "Lama Neon", damage: 138, cost: 540 },
-    { name: "Mazza Laser", damage: 164, cost: 710 }, { name: "Mazzafusto Cyber", damage: 194, cost: 920 },
-    { name: "Lama Plasma", damage: 228, cost: 1180 }, { name: "Katana Fotoni", damage: 266, cost: 1500 },
-    { name: "Spada Cristallo", damage: 310, cost: 1900 }, { name: "Spada Quarzo", damage: 360, cost: 2400 },
-    { name: "Lama Rubino", damage: 418, cost: 3000 }, { name: "Lama Smeraldo", damage: 484, cost: 3800 },
-    { name: "Materia Oscura", damage: 560, cost: 4800 }, { name: "Materia Stellare", damage: 650, cost: 6000 },
-    { name: "Spada del Vuoto", damage: 760, cost: 7600 }, { name: "Excalibur", damage: 900, cost: null }
-];
-const armorTiers = [
-    { name: "Stracci", defense: 0, cost: 30 }, { name: "Veste Cuoio", defense: 3, cost: 65 },
-    { name: "Cuoio Rinforzato", defense: 7, cost: 110 }, { name: "Maglia Rame", defense: 12, cost: 170 },
-    { name: "Maglia Bronzo", defense: 18, cost: 245 }, { name: "Armatura Ferro", defense: 25, cost: 340 },
-    { name: "Piastra Acciaio", defense: 33, cost: 460 }, { name: "Piastra Neon", defense: 42, cost: 610 },
-    { name: "Scudo Energia", defense: 52, cost: 800 }, { name: "Tuta Cyber", defense: 63, cost: 1030 },
-    { name: "Barriera Plasma", defense: 75, cost: 1310 }, { name: "Nano Armatura", defense: 88, cost: 1650 },
-    { name: "Guscio Cristallo", defense: 102, cost: 2060 }, { name: "Guscio Giada", defense: 118, cost: 2560 },
-    { name: "Piastra Rubino", defense: 135, cost: 3160 }, { name: "Corazza Titanio", defense: 154, cost: 3880 },
-    { name: "Scudo Oscuro", defense: 175, cost: 4740 }, { name: "Scudo Stellare", defense: 198, cost: 5760 },
-    { name: "Armatura Vuoto", defense: 224, cost: 6960 }, { name: "Scudo Cyber", defense: 255, cost: null }
-];
-const bootsTiers = [
-    { name: "Normali", speed: 3.2, cost: 45 }, { name: "Stracciate", speed: 3.4, cost: 85 },
-    { name: "Pelle Semplice", speed: 3.6, cost: 140 }, { name: "Cuoio Curato", speed: 3.8, cost: 210 },
-    { name: "Stivali Bronzo", speed: 4.0, cost: 300 }, { name: "Stivali Ferro", speed: 4.2, cost: 410 },
-    { name: "Piastra Acciaio", speed: 4.4, cost: 545 }, { name: "Stivali Neon", speed: 4.6, cost: 710 },
-    { name: "Celerità", speed: 4.8, cost: 910 }, { name: "Iper Corsa", speed: 5.0, cost: 1150 },
-    { name: "Ninja", speed: 5.2, cost: 1440 }, { name: "Scatto Rapido", speed: 5.4, cost: 1790 },
-    { name: "Alati", speed: 5.6, cost: 2210 }, { name: "Magnetici", speed: 5.8, cost: 2710 },
-    { name: "Spazio", speed: 6.0, cost: 3310 }, { name: "Gravitazionali", speed: 6.2, cost: 4020 },
-    { name: "Fotonici", speed: 6.4, cost: 4860 }, { name: "Tachionici", speed: 6.6, cost: 5850 },
-    { name: "Stivali Vuoto", speed: 6.8, cost: 7010 }, { name: "Vento", speed: 7.2, cost: null }
-];
-const ringTiers = [
-    { name: "Nessuno", bonusExp: 1.0, cost: 75 }, { name: "Anello Osso", bonusExp: 1.08, cost: 145 },
-    { name: "Anello Rame", bonusExp: 1.17, cost: 235 }, { name: "Anello Bronzo", bonusExp: 1.27, cost: 350 },
-    { name: "Anello Ferro", bonusExp: 1.38, cost: 495 }, { name: "Anello Acciaio", bonusExp: 1.50, cost: 680 },
-    { name: "Anello Argento", bonusExp: 1.64, cost: 910 }, { name: "Anello Neon", bonusExp: 1.80, cost: 1200 },
-    { name: "Anello Oro", bonusExp: 1.98, cost: 1560 }, { name: "Anello Diamante", bonusExp: 2.18, cost: 2000 },
-    { name: "Anello Giada", bonusExp: 2.40, cost: 2540 }, { name: "Anello Rubino", bonusExp: 2.65, cost: 3200 },
-    { name: "Anello Astrale", bonusExp: 2.93, cost: 4000 }, { name: "Anello Cosmico", bonusExp: 3.25, cost: 4960 },
-    { name: "Anello Vuoto", bonusExp: 3.60, cost: 6110 }, { name: "Anello Eclissi", bonusExp: 4.00, cost: 7480 },
-    { name: "Anello Stellare", bonusExp: 4.45, cost: 9100 }, { name: "Anello Galassia", bonusExp: 4.95, cost: 11000 },
-    { name: "Anello Eterno", bonusExp: 5.50, cost: 13200 }, { name: "Anello dell'Anima", bonusExp: 6.20, cost: null }
-];
+// DATABASE BILANCIATO GENERATO SU 40 LIVELLI DI AGGIORNAMENTO
+const weaponTiers = [];
+const armorTiers = [];
+const bootsTiers = [];
+const ringTiers = [];
+
+// Generatore algoritmico bilanciato per evitare listoni scritti a mano
+const weaponNames = ["Legno", "Ferro", "Rame", "Bronzo", "Acciaio", "Ossidiana", "Antica", "Neon", "Laser", "Cyber", "Plasma", "Fotoni", "Cristallo", "Quarzo", "Rubino", "Smeraldo", "Oscura", "Stellare", "Vuoto", "Excalibur"];
+const armorNames = ["Stracci", "Cuoio", "Borchiata", "Rame", "Bronzo", "Ferro", "Acciaio", "Neon", "Energia", "Cyber", "Plasma", "Nano", "Cristallo", "Giada", "Rubino", "Titanio", "Oscura", "Stellare", "Vuoto", "Scudo Cyber"];
+const bootsNames = ["Normali", "Stracciate", "Semplici", "Cuoio", "Bronzo", "Ferro", "Acciaio", "Neon", "Celerità", "Iper Corsa", "Ninja", "Scatto", "Alati", "Magnetici", "Spazio", "Gravità", "Fotonici", "Tachionici", "Vuoto", "Vento"];
+const ringNames = ["Nessuno", "Osso", "Rame", "Bronzo", "Ferro", "Acciaio", "Argento", "Neon", "Oro", "Diamante", "Giada", "Rubino", "Astrale", "Cosmico", "Vuoto", "Eclissi", "Stellare", "Galassia", "Eterno", "Anello dell'Anima"];
+
+for(let i=0; i<40; i++) {
+    let isMax = (i === 39);
+    let wName = (i < 20) ? "Spada " + weaponNames[i] : "Lama " + weaponNames[i-20];
+    if(isMax) wName = "Excalibur Giga";
+    weaponTiers.push({ name: wName, damage: Math.floor(25 + i * 28), cost: isMax ? null : Math.floor(30 + i * i * 9.5) });
+    
+    let aName = (i < 20) ? armorNames[i] : "Corazza " + armorNames[i-20];
+    if(isMax) aName = "Scudo Cosmico";
+    armorTiers.push({ name: aName, defense: Math.floor(i * 7.5), cost: isMax ? null : Math.floor(25 + i * i * 9) });
+    
+    let bName = (i < 20) ? bootsNames[i] : "Stivali " + bootsNames[i-20];
+    if(isMax) bName = "Vento Divino";
+    bootsTiers.push({ name: bName, speed: parseFloat((3.2 + i * 0.11).toFixed(2)), cost: isMax ? null : Math.floor(35 + i * i * 9.2) });
+    
+    let rName = (i < 20) ? ringNames[i] : "Anello " + ringNames[i-20];
+    if(isMax) rName = "Anello dell'Onniscenza";
+    ringTiers.push({ name: rName, bonusExp: parseFloat((1.0 + i * 0.15).toFixed(2)), cost: isMax ? null : Math.floor(40 + i * i * 11) });
+}
 let currentWepIndex = 0, currentArmIndex = 0, currentBotIndex = 0, currentRngIndex = 0;
 let isGameRunning = false, currentFloor = 1;
 
@@ -83,28 +64,28 @@ let joystick = { active: false, startX: 0, startY: 0, curX: 0, myY: 0, moveX: 0,
 let portal = { x: 205, y: 205, size: 40, active: false };
 let regionData = { name: "NEON", grid: "rgba(0,210,211,0.15)", wallTop: "#57606f", wallGlow: "#2f3542", monsterColor: "#d25d00", bossColor: "#741b1b", mGlow: "#e67e22", bGlow: "#ff4757" };
 
+// SISTEMA DI AGGIORNAMENTO AD ALTA VARIETÀ: 20 Paesaggi Cyberpunk differenti che ruotano ogni 5 Piani
 function updateRegionTheme() {
-    if (currentFloor <= 5) {
-        regionData = { name: "DUNGEON NEON", grid: "rgba(0, 210, 211, 0.12)", wallTop: "#57606f", wallGlow: "#2f3542", monsterColor: "#d25d00", bossColor: "#741b1b", mGlow: "#e67e22", bGlow: "#ff4757" };
-    } else if (currentFloor <= 10) {
-        regionData = { name: "CAVERNA SMERALDO", grid: "rgba(46, 204, 113, 0.12)", wallTop: "#2ecc71", wallGlow: "#27ae60", monsterColor: "#10ac84", bossColor: "#0a3d62", mGlow: "#1dd1a1", bGlow: "#3ea1db" };
-    } else if (currentFloor <= 15) {
-        regionData = { name: "INFERNO DI FUOCO", grid: "rgba(235, 94, 40, 0.12)", wallTop: "#e67e22", wallGlow: "#d35400", monsterColor: "#ea2027", bossColor: "#2c003e", mGlow: "#ff7f50", bGlow: "#9b59b6" };
-    } else if (currentFloor <= 20) {
-        regionData = { name: "ABISSO DEL VUOTO", grid: "rgba(155, 89, 182, 0.12)", wallTop: "#9b59b6", wallGlow: "#8e44ad", monsterColor: "#5f27cd", bossColor: "#1e272e", mGlow: "#9b59b6", bGlow: "#00d2d3" };
-    } else if (currentFloor <= 25) {
-        regionData = { name: "TEMPIO CELESTE", grid: "rgba(241, 242, 246, 0.15)", wallTop: "#f1f2f6", wallGlow: "#ced6e0", monsterColor: "#54a0ff", bossColor: "#ff9f43", mGlow: "#00d2d3", bGlow: "#ff5252" };
-    } else if (currentFloor <= 30) {
-        regionData = { name: "MINIERA D'ORO", grid: "rgba(254, 202, 87, 0.12)", wallTop: "#ff9f43", wallGlow: "#ee5253", monsterColor: "#ff9f43", bossColor: "#10ac84", mGlow: "#feca57", bGlow: "#1dd1a1" };
-    } else if (currentFloor <= 35) {
-        regionData = { name: "PALUDE TOSSICA", grid: "rgba(164, 176, 190, 0.12)", wallTop: "#2f3542", wallGlow: "#747d8c", monsterColor: "#78e08f", bossColor: "#b33939", mGlow: "#38ada9", bGlow: "#ff5252" };
-    } else if (currentFloor <= 40) {
-        regionData = { name: "LABORATORIO CYBER", grid: "rgba(255, 0, 127, 0.12)", wallTop: "#ff007f", wallGlow: "#4b0082", monsterColor: "#ff007f", bossColor: "#333333", mGlow: "#ff66b2", bGlow: "#00d2d3" };
-    } else if (currentFloor <= 45) {
-        regionData = { name: "GHIACCIAIO BLU", grid: "rgba(116, 185, 255, 0.15)", wallTop: "#74b9ff", wallGlow: "#0984e3", monsterColor: "#00cec9", bossColor: "#ffeaa7", mGlow: "#74b9ff", bGlow: "#fdcb6e" };
-    } else {
-        regionData = { name: "DIMENSIONE DIVINA", grid: "rgba(255, 215, 0, 0.15)", wallTop: "#ffd700", wallGlow: "#ff4500", monsterColor: "#ffffff", bossColor: "#ff4757", mGlow: "#ffd700", bGlow: "#00d2d3" };
-    }
+    if (currentFloor <= 5)   { regionData = { name: "DUNGEON NEON", grid: "rgba(0,210,211,0.12)", wallTop: "#57606f", wallGlow: "#2f3542", monsterColor: "#d25d00", bossColor: "#741b1b", mGlow: "#e67e22", bGlow: "#ff4757" }; }
+    else if (currentFloor <= 10) { regionData = { name: "CAVERNA SMERALDO", grid: "rgba(46,204,113,0.12)", wallTop: "#2ecc71", wallGlow: "#27ae60", monsterColor: "#10ac84", bossColor: "#0a3d62", mGlow: "#1dd1a1", bGlow: "#3ea1db" }; }
+    else if (currentFloor <= 15) { regionData = { name: "INFERNO DI FUOCO", grid: "rgba(235,94,40,0.12)", wallTop: "#e67e22", wallGlow: "#d35400", monsterColor: "#ea2027", bossColor: "#2c003e", mGlow: "#ff7f50", bGlow: "#9b59b6" }; }
+    else if (currentFloor <= 20) { regionData = { name: "ABISSO DEL VUOTO", grid: "rgba(155,89,182,0.12)", wallTop: "#9b59b6", wallGlow: "#8e44ad", monsterColor: "#5f27cd", bossColor: "#1e272e", mGlow: "#9b59b6", bGlow: "#00d2d3" }; }
+    else if (currentFloor <= 25) { regionData = { name: "TEMPIO CELESTE", grid: "rgba(241,242,246,0.15)", wallTop: "#f1f2f6", wallGlow: "#ced6e0", monsterColor: "#54a0ff", bossColor: "#ff9f43", mGlow: "#00d2d3", bGlow: "#ff5252" }; }
+    else if (currentFloor <= 30) { regionData = { name: "MINIERA D'ORO", grid: "rgba(254,202,87,0.12)", wallTop: "#ff9f43", wallGlow: "#ee5253", monsterColor: "#ff9f43", bossColor: "#10ac84", mGlow: "#feca57", bGlow: "#1dd1a1" }; }
+    else if (currentFloor <= 35) { regionData = { name: "PALUDE TOSSICA", grid: "rgba(46,204,113,0.1)", wallTop: "#2f3542", wallGlow: "#747d8c", monsterColor: "#78e08f", bossColor: "#b33939", mGlow: "#38ada9", bGlow: "#ff5252" }; }
+    else if (currentFloor <= 40) { regionData = { name: "LABORATORIO CYBER", grid: "rgba(255,0,127,0.12)", wallTop: "#ff007f", wallGlow: "#4b0082", monsterColor: "#ff007f", bossColor: "#333333", mGlow: "#ff66b2", bGlow: "#00d2d3" }; }
+    else if (currentFloor <= 45) { regionData = { name: "GHIACCIAIO BLU", grid: "rgba(116,185,255,0.15)", wallTop: "#74b9ff", wallGlow: "#0984e3", monsterColor: "#00cec9", bossColor: "#ffeaa7", mGlow: "#74b9ff", bGlow: "#fdcb6e" }; }
+    else if (currentFloor <= 50) { regionData = { name: "NUCLEO MAGMA", grid: "rgba(255,71,87,0.12)", wallTop: "#ff4757", wallGlow: "#ff6b81", monsterColor: "#ff4757", bossColor: "#2f3542", mGlow: "#ffa502", bGlow: "#ff4757" }; }
+    else if (currentFloor <= 55) { regionData = { name: "DESERTO QUANTISTICO", grid: "rgba(23ccc68,0.12)", wallTop: "#eccc68", wallGlow: "#ff7f50", monsterColor: "#f1c40f", bossColor: "#4a148c", mGlow: "#eccc68", bGlow: "#ff4757" }; }
+    else if (currentFloor <= 60) { regionData = { name: "CITTÀ FLUORESCENTE", grid: "rgba(10,189,198,0.15)", wallTop: "#0abde3", wallGlow: "#10ac84", monsterColor: "#0abde3", bossColor: "#222f3e", mGlow: "#0abde3", bGlow: "#ff007f" }; }
+    else if (currentFloor <= 65) { regionData = { name: "ROVINE DI AMETISTA", grid: "rgba(155,89,182,0.15)", wallTop: "#9b59b6", wallGlow: "#4a0e4e", monsterColor: "#8e44ad", bossColor: "#111111", mGlow: "#df99f2", bGlow: "#00d2d3" }; }
+    else if (currentFloor <= 70) { regionData = { name: "ORIZZONTE EVENTI", grid: "rgba(255,255,255,0.08)", wallTop: "#333", wallGlow: "#111", monsterColor: "#555", bossColor: "#ff0000", mGlow: "#fff", bGlow: "#ff4757" }; }
+    else if (currentFloor <= 75) { regionData = { name: "FORESTA AL PLASMA", grid: "rgba(76,209,55,0.12)", wallTop: "#4cd137", wallGlow: "#006266", monsterColor: "#4cd137", bossColor: "#c23616", mGlow: "#4cd137", bGlow: "#eccc68" }; }
+    else if (currentFloor <= 80) { regionData = { name: "CATTEDRALE RADIANTE", grid: "rgba(245,246,250,0.15)", wallTop: "#f5f6fa", wallGlow: "#718093", monsterColor: "#dcdde1", bossColor: "#2f3640", mGlow: "#f5f6fa", bGlow: "#0abde3" }; }
+    else if (currentFloor <= 85) { regionData = { name: "NEBULOSA OSCURA", grid: "rgba(112,111,211,0.12)", wallTop: "#706fd3", wallGlow: "#474787", monsterColor: "#aaa69d", bossColor: "#2c2c54", mGlow: "#706fd3", bGlow: "#ff5252" }; }
+    else if (currentFloor <= 90) { regionData = { name: "MINIERA DI RUBINI", grid: "rgba(255,82,82,0.15)", wallTop: "#ff5252", wallGlow: "#b33939", monsterColor: "#ff5252", bossColor: "#218c74", mGlow: "#ff793f", bGlow: "#33d9b2" }; }
+    else if (currentFloor <= 95) { regionData = { name: "PISTRONE ENERGETICO", grid: "rgba(255,159,67,0.15)", wallTop: "#ff9f43", wallGlow: "#cd6133", monsterColor: "#ff9f43", bossColor: "#130f40", mGlow: "#ffc048", bGlow: "#706fd3" }; }
+    else { regionData = { name: "DIMENSIONE DIVINA", grid: "rgba(255,215,0,0.18)", wallTop: "#ffd700", wallGlow: "#ff4500", monsterColor: "#ffffff", bossColor: "#ff4757", mGlow: "#ffd700", bGlow: "#00d2d3" }; }
 }
 
 function generateFewerWalls() {
@@ -146,48 +127,28 @@ function triggerSpecialSkill() {
     }
 }
 const jZone = document.getElementById("joystickZone");
-const jsBase = document.getElementById("jsBase");
-const jsStick = document.getElementById("jsStick");
 
 jZone.addEventListener("touchstart", (e) => {
     e.preventDefault(); if (!e.touches || e.touches.length === 0) return;
     let touch = e.touches[0]; let rect = jZone.getBoundingClientRect();
-    joystick.active = true;
-    joystick.startX = touch.clientX - rect.left;
-    joystick.startY = touch.clientY - rect.top;
-    joystick.curX = joystick.startX;
-    joystick.myY = joystick.startY;
-
-    // NUOVO feedback estetico: fa apparire il cerchio neon sotto al pollice nell'area grigia
-    jsBase.style.display = "flex";
-    jsBase.style.left = (joystick.startX - 35) + "px";
-    jsBase.style.top = (joystick.startY - 35) + "px";
-    jsStick.style.left = "19px"; jsStick.style.top = "19px";
+    joystick.active = true; joystick.startX = touch.clientX - rect.left; joystick.startY = touch.clientY - rect.top;
+    joystick.curX = joystick.startX; joystick.myY = joystick.startY;
 });
 
 jZone.addEventListener("touchmove", (e) => {
     e.preventDefault(); if (!joystick.active || !e.touches || e.touches.length === 0) return;
     let touch = e.touches[0]; let rect = jZone.getBoundingClientRect();
-    joystick.curX = touch.clientX - rect.left;
-    joystick.myY = touch.clientY - rect.top;
+    joystick.curX = touch.clientX - rect.left; joystick.myY = touch.clientY - rect.top;
 
     let dx = joystick.curX - joystick.startX; let dy = joystick.myY - joystick.startY;
-    let dist = Math.sqrt(dx * dx + dy * dy); let maxDist = 35; 
+    let dist = Math.sqrt(dx * dx + dy * dy); let maxDist = 40; 
 
-    if (dist > maxDist) {
-        joystick.moveX = dx / dist; joystick.moveY = dy / dist;
-        jsStick.style.left = (19 + joystick.moveX * maxDist) + "px";
-        jsStick.style.top = (19 + joystick.moveY * maxDist) + "px";
-    } else {
-        joystick.moveX = dx / maxDist; joystick.moveY = dy / maxDist;
-        jsStick.style.left = (19 + dx) + "px"; jsStick.style.top = (19 + dy) + "px";
-    }
+    if (dist > maxDist) { joystick.moveX = dx / dist; joystick.moveY = dy / dist; } 
+    else if (dist > 5) { joystick.moveX = dx / maxDist; joystick.moveY = dy / maxDist; } 
+    else { joystick.moveX = 0; joystick.moveY = 0; }
 });
 
-jZone.addEventListener("touchend", (e) => {
-    e.preventDefault(); joystick.active = false; joystick.moveX = 0; joystick.moveY = 0;
-    jsBase.style.display = "none"; // Nasconde il joystick grafico quando sollevi il dito
-});
+jZone.addEventListener("touchend", (e) => { e.preventDefault(); joystick.active = false; joystick.moveX = 0; joystick.moveY = 0; });
 
 function updateRecordsUI() { bestLevelLabel.innerText = localStorage.getItem("rpg_best_floor") || 1; bestGoldLabel.innerText = localStorage.getItem("rpg_best_gold") || 0; }
 function saveNewRecords() {
@@ -203,11 +164,12 @@ document.getElementById("buyArmor").addEventListener("click", () => { let nA = a
 document.getElementById("buyBoots").addEventListener("click", () => { let nB = bootsTiers[currentBotIndex + 1]; if (nB && nB.cost !== null && player.gold >= nB.cost) { player.gold -= nB.cost; currentBotIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } });
 document.getElementById("buyRing").addEventListener("click", () => { let nR = ringTiers[currentRngIndex + 1]; if (nR && nR.cost !== null && player.gold >= nR.cost) { player.gold -= nR.cost; currentRngIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } });
 
+// CORRETTO: Se un equipaggiamento raggiunge il Tier 40 massimo, scrive "FULL" + il nome finale
 function updateShopPrices() {
-    let nW = weaponTiers[currentWepIndex + 1]; weaponPrice.innerText = nW ? nW.cost + " ORO" : "FULL " + weaponTiers[currentWepIndex].name;
-    let nA = armorTiers[currentArmIndex + 1]; armorPrice.innerText = nA ? nA.cost + " ORO" : "FULL " + armorTiers[currentArmIndex].name;
-    let nB = bootsTiers[currentBotIndex + 1]; bootsPrice.innerText = nB ? nB.cost + " ORO" : "FULL " + bootsTiers[currentBotIndex].name;
-    let nR = ringTiers[currentRngIndex + 1]; ringPrice.innerText = nR ? nR.cost + " ORO" : "FULL " + ringTiers[currentRngIndex].name;
+    let nW = weaponTiers[currentWepIndex + 1]; weaponPrice.innerText = nW ? nW.cost + " Oro" : "FULL " + weaponTiers[currentWepIndex].name;
+    let nA = armorTiers[currentArmIndex + 1]; armorPrice.innerText = nA ? nA.cost + " Oro" : "FULL " + armorTiers[currentArmIndex].name;
+    let nB = bootsTiers[currentBotIndex + 1]; bootsPrice.innerText = nB ? nB.cost + " Oro" : "FULL " + bootsTiers[currentBotIndex].name;
+    let nR = ringTiers[currentRngIndex + 1]; ringPrice.innerText = nR ? nR.cost + " Oro" : "FULL " + ringTiers[currentRngIndex].name;
 }
 function startNewFloor(floorNumber) {
     currentFloor = floorNumber; portal.active = false; currentLaserTarget = null;
@@ -218,7 +180,7 @@ function startNewFloor(floorNumber) {
 }
 
 function spawnLogic() {
-    let difficultyMultiplier = 1 + (currentFloor * 0.40);
+    let difficultyMultiplier = 1 + (currentFloor * 0.45); // Moltiplicatore leggermente alzato per scalare sui 100 piani
     if (monsters.length < 5) {
         let testM = { x: Math.random() * (canvas.width - 32), y: Math.random() * (canvas.height - 32) };
         if (!walls.some(w => checkCollision({ ...testM, size: 34 }, w)) && !checkCollision({ ...testM, size: 70 }, player)) {
@@ -299,33 +261,26 @@ function syncGameUI() {
     else { bSkill.innerText = "ABIL"; bSkill.style.color = "#00d2d3"; }
 
     let u = currentWepIndex + currentArmIndex + currentBotIndex + currentRngIndex;
-    if (u >= 60) { classTitle.innerText = "Classe: Imperatore del Vuoto"; classTitle.style.color = "#9b59b6"; }
-    else if (u >= 40) { classTitle.innerText = "Classe: Divinità Cyber"; classTitle.style.color = "#00d2d3"; }
-    else if (u >= 20) { classTitle.innerText = "Classe: Paladino Neon"; classTitle.style.color = "#ff4757"; }
-    else if (u >= 10) { classTitle.innerText = "Classe: Avventuriero"; classTitle.style.color = "#4cd137"; }
+    if (u >= 120) { classTitle.innerText = "Classe: Dio del Vuoto Cosmico"; classTitle.style.color = "#9b59b6"; }
+    else if (u >= 80) { classTitle.innerText = "Classe: Imperatore Cyber"; classTitle.style.color = "#00d2d3"; }
+    else if (u >= 40) { classTitle.innerText = "Classe: Paladino Neon"; classTitle.style.color = "#ff4757"; }
+    else if (u >= 15) { classTitle.innerText = "Classe: Avventuriero"; classTitle.style.color = "#4cd137"; }
     else { classTitle.innerText = "Classe: Recluta"; classTitle.style.color = "#eccc68"; }
 }
 
 function update() {
     if (!isGameRunning) return;
 
-    // LOGICA DI MORTE: Resetta la run e azzera istantaneamente i cooldown per darti l'abilità subito pronta
     if (player.hp <= 0) {
-        isGameRunning = false; 
-        saveNewRecords(); 
-        localStorage.removeItem("offline_has_save");
-        summaryFloor.innerText = currentFloor; 
-        summaryLevel.innerText = player.level;
+        isGameRunning = false; saveNewRecords(); localStorage.removeItem("offline_has_save");
+        summaryFloor.innerText = currentFloor; summaryLevel.innerText = player.level;
         gameOverScreen.classList.remove("hidden");
         
-        // Reset parametri di gioco al Piano 1
         currentFloor = 1; 
         currentWepIndex = 0; currentArmIndex = 0; currentBotIndex = 0; currentRngIndex = 0;
         player.hp = 100; player.maxHp = 100; 
         
-        // CORRETTO: I timer dell'abilità vengono forzati a zero. Nessuna attesa nella run successiva!
-        skillActiveTimer = 0;
-        skillCooldownTimer = 0;
+        skillActiveTimer = 0; skillCooldownTimer = 0;
         return;
     }
 
@@ -333,7 +288,6 @@ function update() {
 
     let safeBotIndex = Math.min(currentBotIndex, bootsTiers.length - 1);
     let speed = bootsTiers[safeBotIndex].speed;
-    
     let nX = player.x, nY = player.y; let isMoving = false;
 
     if (joystick.active && (joystick.moveX !== 0 || joystick.moveY !== 0)) {
@@ -354,7 +308,7 @@ function update() {
     player.x = Math.max(0, Math.min(canvas.width - player.size, player.x)); player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
     if (autoAttackCooldown > 0) autoAttackCooldown--; isCurrentlyHitting = false; 
 
-    if (isMoving && currentBotIndex >= 4) { bootTrail.push({ x: player.x + player.size/2 - 2, y: player.y + player.size/2 - 2, alpha: 20 }); }
+    if (isMoving && currentBotIndex >= 5) { bootTrail.push({ x: player.x + player.size/2 - 2, y: player.y + player.size/2 - 2, alpha: 20 }); }
     for (let i = bootTrail.length - 1; i >= 0; i--) { bootTrail[i].alpha--; if (bootTrail[i].alpha <= 0) bootTrail.splice(i, 1); }
 
     if (portal.active && checkCollision(player, portal)) { startNewFloor(currentFloor + 1); saveGameStateOffline(); return; }
@@ -371,18 +325,20 @@ function update() {
     }
 
     let cD = weaponTiers[currentWepIndex].damage, cDef = armorTiers[currentArmIndex].defense;
-    if (weaponTiers[currentWepIndex].name === "Excalibur") { laserTimer++; if (laserTimer >= 45) { laserTimer = 0; shootExcaliburLaser(cD); } }
+    let isExcaliburEquipped = (weaponTiers[currentWepIndex].name.includes("Excalibur"));
+    if (isExcaliburEquipped) { laserTimer++; if (laserTimer >= 45) { laserTimer = 0; shootExcaliburLaser(cD); } }
     if (currentLaserTarget) { currentLaserTarget.alpha--; if (currentLaserTarget.alpha <= 0) currentLaserTarget = null; }
 
     for (let i = treasures.length - 1; i >= 0; i--) {
         let t = treasures[i];
         if (checkCollision(player, t)) {
             if (t.isMimic) {
-                let diffMult = 1 + (currentFloor * 0.40); spawnDamageText(t.x, t.y - 10, "MIMIC!", "#ff4757");
+                let diffMult = 1 + (currentFloor * 0.45); spawnDamageText(t.x, t.y - 10, "MIMIC!", "#ff4757");
                 monsters.push({ x: t.x, y: t.y, size: 22, hp: Math.floor(65 * diffMult), maxHp: Math.floor(65 * diffMult), touchDmg: Math.floor(13 * diffMult), reward: Math.floor(45 * diffMult), exp: Math.floor(50 * diffMult), type: "normal", color: "#8e44ad", attackCooldown: 0 });
                 spawnDeathParticles(t.x + t.size/2, t.y + t.size/2, "#8e44ad");
             } else {
-                let g = Math.floor(Math.random() * 15) + 20; player.gold += g; player.exp += 15; spawnDamageText(t.x, t.y, `+${g}💰`, "#ffd700"); checkLevelUp();
+                let multExp = ringTiers[currentRngIndex].bonusExp;
+                let g = Math.floor(Math.random() * 15) + 20; player.gold += g; player.exp += Math.floor(15 * multExp); spawnDamageText(t.x, t.y, `+${g}💰`, "#ffd700"); checkLevelUp();
             }
             treasures.splice(i, 1); saveGameStateOffline();
         }
@@ -398,17 +354,14 @@ function update() {
                 // Invulnerabile
             } else if (m.attackCooldown <= 0) {
                 let fixedDamage = m.type === "boss" ? Math.floor(player.maxHp * 0.30) : Math.floor(player.maxHp * 0.12);
-                player.hp -= fixedDamage; 
-                m.attackCooldown = 40; 
-                
-                spawnDamageText(player.x + 5, player.y - 12, `-${fixedDamage} HP`, "#ff4757"); 
-                screenShake = 6; 
+                player.hp -= fixedDamage; m.attackCooldown = 40;
+                spawnDamageText(player.x + 5, player.y - 12, `-${fixedDamage} HP`, "#ff4757"); screenShake = 6; 
             }
 
             if (autoAttackCooldown <= 0) {
                 m.hp -= cD; autoAttackCooldown = 16; isCurrentlyHitting = true; spawnDamageText(m.x + 10, m.y, `-${cD}`, "#ffffff"); if (m.type === "boss") screenShake = 8;
                 if (m.hp <= 0) {
-                    let multExp = ringTiers[currentRngIndex].bonusExp; player.exp += Math.floor(m.exp * multExp);
+                    let multExp = ringTiers[currentRngIndex].bonusExp; let finalExp = Math.floor(m.exp * multExp); player.exp += finalExp;
                     spawnDeathParticles(m.x + m.size/2, m.y + m.size/2, m.type === "boss" ? regionData.bGlow : regionData.mGlow);
                     handleMonsterDeath(m); checkLevelUp(); monsters.splice(i, 1); saveGameStateOffline(); break;
                 }
@@ -449,7 +402,7 @@ function draw() {
     if (skillActiveTimer > 0) { ctx.shadowBlur = 20; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "#00d2d3"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 0.9, 0, Math.PI * 2); ctx.stroke(); } 
     else if (currentRngIndex > 0) { ctx.shadowBlur = 15; ctx.shadowColor = "#9b59b6"; } else { ctx.shadowBlur = 12; ctx.shadowColor = "#2ed573"; }
     
-    // Sincronizzazione dinamica della mini-barra sopra la testa dell'omino
+    // Mini-barra della salute sopra la testa dell'omino disegnata sul canvas (per ulteriore controllo visivo)
     let pBarW = Math.max(0, (player.hp / player.maxHp) * player.size);
     ctx.fillStyle = "#ff4757"; ctx.fillRect(player.x, player.y - 7, player.size, 2.5);
     ctx.fillStyle = "#2ed573"; ctx.fillRect(player.x, player.y - 7, pBarW, 2.5);
@@ -457,6 +410,8 @@ function draw() {
     ctx.fillStyle = "#2ed573"; ctx.fillRect(player.x, player.y, player.size, player.size); ctx.shadowBlur = 0;
     ctx.fillStyle = "#2f3542"; ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2); 
     ctx.fillStyle = "#00d2d3"; ctx.fillRect(player.x + (player.dirX * 5) + (player.size/2 - 2), player.y + (player.dirY * 5) + (player.size/2 - 2), 5, 4);
+
+    // NOTA: Qualsiasi residuo grafico del joystick è rimosso dal Canvas per mantenere lo schermo pulito.
 
     particles.forEach(p => { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); });
     ctx.font = "bold 11px sans-serif"; damageTexts.forEach(t => { ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });

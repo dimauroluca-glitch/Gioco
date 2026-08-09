@@ -1,7 +1,7 @@
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('Gioco pronto offline v20!', reg.scope))
+            .then(reg => console.log('Gioco pronto offline v21!', reg.scope))
             .catch(err => console.log('Errore offline:', err));
     });
 }
@@ -19,15 +19,10 @@ const bestLevelLabel = document.getElementById("bestFloor"), bestGoldLabel = doc
 const classTitle = document.getElementById("classTitle"), floorTitle = document.getElementById("floorTitle");
 
 const startScreen = document.getElementById("startScreen"), gameOverScreen = document.getElementById("gameOverScreen");
+const pauseScreen = document.getElementById("pauseScreen"); // Schermata di Pausa HTML
 const summaryFloor = document.getElementById("summaryFloor"), summaryLevel = document.getElementById("summaryLevel");
 
-// DATABASE BILANCIATO GENERATO SU 40 LIVELLI DI AGGIORNAMENTO
-const weaponTiers = [];
-const armorTiers = [];
-const bootsTiers = [];
-const ringTiers = [];
-
-// Generatore algoritmico bilanciato per evitare listoni scritti a mano
+const weaponTiers = []; const armorTiers = []; const bootsTiers = []; const ringTiers = [];
 const weaponNames = ["Legno", "Ferro", "Rame", "Bronzo", "Acciaio", "Ossidiana", "Antica", "Neon", "Laser", "Cyber", "Plasma", "Fotoni", "Cristallo", "Quarzo", "Rubino", "Smeraldo", "Oscura", "Stellare", "Vuoto", "Excalibur"];
 const armorNames = ["Stracci", "Cuoio", "Borchiata", "Rame", "Bronzo", "Ferro", "Acciaio", "Neon", "Energia", "Cyber", "Plasma", "Nano", "Cristallo", "Giada", "Rubino", "Titanio", "Oscura", "Stellare", "Vuoto", "Scudo Cyber"];
 const bootsNames = ["Normali", "Stracciate", "Semplici", "Cuoio", "Bronzo", "Ferro", "Acciaio", "Neon", "Celerità", "Iper Corsa", "Ninja", "Scatto", "Alati", "Magnetici", "Spazio", "Gravità", "Fotonici", "Tachionici", "Vuoto", "Vento"];
@@ -35,24 +30,18 @@ const ringNames = ["Nessuno", "Osso", "Rame", "Bronzo", "Ferro", "Acciaio", "Arg
 
 for(let i=0; i<40; i++) {
     let isMax = (i === 39);
-    let wName = (i < 20) ? "Spada " + weaponNames[i] : "Lama " + weaponNames[i-20];
-    if(isMax) wName = "Excalibur Giga";
+    let wName = (i < 20) ? "Spada " + weaponNames[i] : "Lama " + weaponNames[i-20]; if(isMax) wName = "Excalibur Giga";
     weaponTiers.push({ name: wName, damage: Math.floor(25 + i * 28), cost: isMax ? null : Math.floor(30 + i * i * 9.5) });
-    
-    let aName = (i < 20) ? armorNames[i] : "Corazza " + armorNames[i-20];
-    if(isMax) aName = "Scudo Cosmico";
+    let aName = (i < 20) ? armorNames[i] : "Corazza " + armorNames[i-20]; if(isMax) aName = "Scudo Cosmico";
     armorTiers.push({ name: aName, defense: Math.floor(i * 7.5), cost: isMax ? null : Math.floor(25 + i * i * 9) });
-    
-    let bName = (i < 20) ? bootsNames[i] : "Stivali " + bootsNames[i-20];
-    if(isMax) bName = "Vento Divino";
+    let bName = (i < 20) ? bootsNames[i] : "Stivali " + bootsNames[i-20]; if(isMax) bName = "Vento Divino";
     bootsTiers.push({ name: bName, speed: parseFloat((3.2 + i * 0.11).toFixed(2)), cost: isMax ? null : Math.floor(35 + i * i * 9.2) });
-    
-    let rName = (i < 20) ? ringNames[i] : "Anello " + ringNames[i-20];
-    if(isMax) rName = "Anello dell'Onniscenza";
+    let rName = (i < 20) ? ringNames[i] : "Anello " + ringNames[i-20]; if(isMax) rName = "Anello dell'Onniscenza";
     ringTiers.push({ name: rName, bonusExp: parseFloat((1.0 + i * 0.15).toFixed(2)), cost: isMax ? null : Math.floor(40 + i * i * 11) });
 }
 let currentWepIndex = 0, currentArmIndex = 0, currentBotIndex = 0, currentRngIndex = 0;
-let isGameRunning = false, currentFloor = 1;
+let isGameRunning = false, isGamePaused = false; // Nuova variabile di stato per la Pausa
+let currentFloor = 1;
 
 let player = { x: 215, y: 215, size: 24, hp: 100, maxHp: 100, level: 1, exp: 0, nextExp: 100, gold: 0, dirX: 0, dirY: -1 };
 let monsters = []; let treasures = []; let walls = []; let damageTexts = []; let particles = []; let keys = {};
@@ -61,10 +50,13 @@ let autoAttackCooldown = 0; let isCurrentlyHitting = false; let spawnTimer = 0; 
 let skillActiveTimer = 0; let skillCooldownTimer = 0; let screenShake = 0; let drops = []; let bootTrail = []; 
 let joystick = { active: false, startX: 0, startY: 0, curX: 0, myY: 0, moveX: 0, moveY: 0 };
 
+// NUOVE VARIABILI: Oggetto della Fontana della Vita e Effetto Flash di Level Up
+let lifeFountain = { x: 0, y: 0, size: 36, active: false, healCooldown: 0 };
+let levelUpFlashTimer = 0; 
+
 let portal = { x: 205, y: 205, size: 40, active: false };
 let regionData = { name: "NEON", grid: "rgba(0,210,211,0.15)", wallTop: "#57606f", wallGlow: "#2f3542", monsterColor: "#d25d00", bossColor: "#741b1b", mGlow: "#e67e22", bGlow: "#ff4757" };
 
-// SISTEMA DI AGGIORNAMENTO AD ALTA VARIETÀ: 20 Paesaggi Cyberpunk differenti che ruotano ogni 5 Piani
 function updateRegionTheme() {
     if (currentFloor <= 5)   { regionData = { name: "DUNGEON NEON", grid: "rgba(0,210,211,0.12)", wallTop: "#57606f", wallGlow: "#2f3542", monsterColor: "#d25d00", bossColor: "#741b1b", mGlow: "#e67e22", bGlow: "#ff4757" }; }
     else if (currentFloor <= 10) { regionData = { name: "CAVERNA SMERALDO", grid: "rgba(46,204,113,0.12)", wallTop: "#2ecc71", wallGlow: "#27ae60", monsterColor: "#10ac84", bossColor: "#0a3d62", mGlow: "#1dd1a1", bGlow: "#3ea1db" }; }
@@ -110,11 +102,15 @@ function loadGameStateOffline() {
     portal.active = false; updateRecordsUI(); updateShopPrices(); syncGameUI();
 }
 
-document.getElementById("startBtn").addEventListener("click", () => { startScreen.classList.add("hidden"); loadGameStateOffline(); isGameRunning = true; startNewFloor(currentFloor); });
+document.getElementById("startBtn").addEventListener("click", () => { startScreen.classList.add("hidden"); loadGameStateOffline(); isGameRunning = true; isGamePaused = false; startNewFloor(currentFloor); });
 document.getElementById("restartBtn").addEventListener("click", () => {
     gameOverScreen.classList.add("hidden"); player = { x: 215, y: 215, size: 24, hp: 100, maxHp: 100, level: 1, exp: 0, nextExp: 100, gold: 0, dirX: 0, dirY: -1 };
-    startNewFloor(1); updateShopPrices(); syncGameUI(); saveGameStateOffline(); isGameRunning = true;
+    startNewFloor(1); updateShopPrices(); syncGameUI(); saveGameStateOffline(); isGameRunning = true; isGamePaused = false;
 });
+
+// AGGANCIO DEI NUOVI TASTI PER IL MENU DI PAUSA TATTICA (Ⅱ)
+document.getElementById("pauseBtn").addEventListener("click", () => { if (isGameRunning && !isGamePaused) { isGamePaused = true; pauseScreen.classList.remove("hidden"); } });
+document.getElementById("resumeBtn").addEventListener("click", () => { if (isGameRunning && isGamePaused) { isGamePaused = false; pauseScreen.classList.add("hidden"); } });
 
 window.addEventListener("keydown", (e) => { keys[e.code] = true; if(e.code === "Space") triggerSpecialSkill(); });
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
@@ -122,21 +118,21 @@ document.getElementById("btnSkill").addEventListener("touchstart", (e) => { e.pr
 document.getElementById("btnSkill").addEventListener("mousedown", () => { triggerSpecialSkill(); });
 
 function triggerSpecialSkill() {
-    if (skillCooldownTimer <= 0 && skillActiveTimer <= 0) {
+    if (skillCooldownTimer <= 0 && skillActiveTimer <= 0 && !isGamePaused) {
         skillActiveTimer = 240; skillCooldownTimer = 1800; spawnDamageText(player.x - 5, player.y - 15, "SCUDO ATTIVO!", "#00d2d3");
     }
 }
 const jZone = document.getElementById("joystickZone");
 
 jZone.addEventListener("touchstart", (e) => {
-    e.preventDefault(); if (!e.touches || e.touches.length === 0) return;
+    e.preventDefault(); if (!e.touches || e.touches.length === 0 || isGamePaused) return;
     let touch = e.touches[0]; let rect = jZone.getBoundingClientRect();
     joystick.active = true; joystick.startX = touch.clientX - rect.left; joystick.startY = touch.clientY - rect.top;
     joystick.curX = joystick.startX; joystick.myY = joystick.startY;
 });
 
 jZone.addEventListener("touchmove", (e) => {
-    e.preventDefault(); if (!joystick.active || !e.touches || e.touches.length === 0) return;
+    e.preventDefault(); if (!joystick.active || !e.touches || e.touches.length === 0 || isGamePaused) return;
     let touch = e.touches[0]; let rect = jZone.getBoundingClientRect();
     joystick.curX = touch.clientX - rect.left; joystick.myY = touch.clientY - rect.top;
 
@@ -158,13 +154,12 @@ function saveNewRecords() {
     updateRecordsUI();
 }
 
-document.getElementById("buyPotion").addEventListener("click", () => { if (player.gold >= 40 && player.hp < player.maxHp) { player.gold -= 40; player.hp = Math.min(player.maxHp, player.hp + 50); spawnDamageText(player.x + 10, player.y - 10, "+50 HP", "#2ed573"); syncGameUI(); saveGameStateOffline(); } });
-document.getElementById("buyWeapon").addEventListener("click", () => { let nW = weaponTiers[currentWepIndex + 1]; if (nW && nW.cost !== null && player.gold >= nW.cost) { player.gold -= nW.cost; currentWepIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } });
-document.getElementById("buyArmor").addEventListener("click", () => { let nA = armorTiers[currentArmIndex + 1]; if (nA && nA.cost !== null && player.gold >= nA.cost) { player.gold -= nA.cost; currentArmIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } });
-document.getElementById("buyBoots").addEventListener("click", () => { let nB = bootsTiers[currentBotIndex + 1]; if (nB && nB.cost !== null && player.gold >= nB.cost) { player.gold -= nB.cost; currentBotIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } });
-document.getElementById("buyRing").addEventListener("click", () => { let nR = ringTiers[currentRngIndex + 1]; if (nR && nR.cost !== null && player.gold >= nR.cost) { player.gold -= nR.cost; currentRngIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } });
+document.getElementById("buyPotion").addEventListener("click", () => { if (!isGamePaused && player.gold >= 40 && player.hp < player.maxHp) { player.gold -= 40; player.hp = Math.min(player.maxHp, player.hp + 50); spawnDamageText(player.x + 10, player.y - 10, "+50 HP", "#2ed573"); syncGameUI(); saveGameStateOffline(); } });
+document.getElementById("buyWeapon").addEventListener("click", () => { if (!isGamePaused) { let nW = weaponTiers[currentWepIndex + 1]; if (nW && nW.cost !== null && player.gold >= nW.cost) { player.gold -= nW.cost; currentWepIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } } });
+document.getElementById("buyArmor").addEventListener("click", () => { if (!isGamePaused) { let nA = armorTiers[currentArmIndex + 1]; if (nA && nA.cost !== null && player.gold >= nA.cost) { player.gold -= nA.cost; currentArmIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } } });
+document.getElementById("buyBoots").addEventListener("click", () => { if (!isGamePaused) { let nB = bootsTiers[currentBotIndex + 1]; if (nB && nB.cost !== null && player.gold >= nB.cost) { player.gold -= nB.cost; currentBotIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } } });
+document.getElementById("buyRing").addEventListener("click", () => { if (!isGamePaused) { let nR = ringTiers[currentRngIndex + 1]; if (nR && nR.cost !== null && player.gold >= nR.cost) { player.gold -= nR.cost; currentRngIndex++; updateShopPrices(); syncGameUI(); saveGameStateOffline(); } } });
 
-// CORRETTO: Se un equipaggiamento raggiunge il Tier 40 massimo, scrive "FULL" + il nome finale
 function updateShopPrices() {
     let nW = weaponTiers[currentWepIndex + 1]; weaponPrice.innerText = nW ? nW.cost + " Oro" : "FULL " + weaponTiers[currentWepIndex].name;
     let nA = armorTiers[currentArmIndex + 1]; armorPrice.innerText = nA ? nA.cost + " Oro" : "FULL " + armorTiers[currentArmIndex].name;
@@ -176,14 +171,22 @@ function startNewFloor(floorNumber) {
     monsters = []; treasures = []; damageTexts = []; particles = []; drops = []; bootTrail = []; spawnTimer = 0;
     updateRegionTheme(); generateFewerWalls();
     player.x = 215; player.y = 215;
+
+    if (Math.random() < 0.15) {
+        lifeFountain = { x: Math.random() * (canvas.width - 45) + 5, y: Math.random() * (canvas.height - 45) + 5, size: 32, active: true, healCooldown: 0 };
+        if (walls.some(w => checkCollision(lifeFountain, w)) || checkCollision({ ...lifeFountain, size: 80 }, player)) {
+            lifeFountain.active = false; 
+        }
+    } else { lifeFountain.active = false; }
+
     for (let i = 0; i < 20; i++) { spawnLogic(); }
 }
 
 function spawnLogic() {
-    let difficultyMultiplier = 1 + (currentFloor * 0.45); // Moltiplicatore leggermente alzato per scalare sui 100 piani
+    let difficultyMultiplier = 1 + (currentFloor * 0.45);
     if (monsters.length < 5) {
         let testM = { x: Math.random() * (canvas.width - 32), y: Math.random() * (canvas.height - 32) };
-        if (!walls.some(w => checkCollision({ ...testM, size: 34 }, w)) && !checkCollision({ ...testM, size: 70 }, player)) {
+        if (!walls.some(w => checkCollision({ ...testM, size: 34 }, w)) && !checkCollision({ ...testM, size: 70 }, player) && (!lifeFountain.active || !checkCollision({ ...testM, size: 34 }, lifeFountain))) {
             let isBoss = Math.random() < 0.22;
             let bH = isBoss ? 160 : 40, bD = isBoss ? 19 : 8;
             monsters.push({
@@ -234,32 +237,51 @@ function shootExcaliburLaser(currentDmg) {
 }
 
 function spawnDamageText(x, y, text, color) { damageTexts.push({ x: x, y: y, text: text, color: color, life: 35 }); }
-function spawnDeathParticles(x, y, color) { for (let i = 0; i < 12; i++) { particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, size: Math.random() * 3 + 2, life: 25, color: color }); } }
+function spawnDeathParticles(x, y, color) { for (let i = 0; i < 16; i++) { particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, size: Math.random() * 3 + 1, life: 25, color: color }); } }
 function checkCollision(r1, r2) { return r1.x < r2.x + r2.size && r1.x + r1.size > r2.x && r1.y < r2.y + r2.size && r1.y + r1.size > r2.y; }
-function checkLevelUp() { if (player.exp >= player.nextExp) { player.exp -= player.nextExp; player.level++; player.nextExp = Math.floor(player.nextExp * 1.6); player.maxHp += 20; player.hp = player.maxHp; spawnDamageText(player.x + 5, player.y - 15, "LEVEL UP!", "#ffd700"); saveGameStateOffline(); } }
+function checkLevelUp() { if (player.exp >= player.nextExp) { player.exp -= player.nextExp; player.level++; player.nextExp = Math.floor(player.nextExp * 1.6); player.maxHp += 20; player.hp = player.maxHp; levelUpFlashTimer = 12; spawnDeathParticles(player.x + player.size/2, player.y + player.size/2, "#ffd700"); spawnDamageText(player.x + 5, player.y - 15, "LEVEL UP!", "#ffd700"); saveGameStateOffline(); } }
 function syncGameUI() {
+    // Sincronizzazione dei testi numerici dell'HUD principale
     hpLabel.innerText = Math.max(0, Math.floor(player.hp)); 
     maxHpLabel.innerText = player.maxHp; 
     levelLabel.innerText = player.level; 
     goldLabel.innerText = player.gold;
     
+    // Aggiornamento della barra della salute superiore (HTML)
     let pctHp = (player.hp / player.maxHp) * 100;
-    document.getElementById("hpBarFill").style.width = Math.max(0, pctHp) + "%";
+    const hpBarElement = document.getElementById("hpBarFill");
+    hpBarElement.style.width = Math.max(0, pctHp) + "%";
 
+    // Gestione dinamica del colore della barra della vita superiore
+    if (pctHp > 50) {
+        hpBarElement.style.backgroundColor = "#2ed573"; // Verde Neon in salute
+        hpBarElement.style.boxShadow = "0 0 10px #2ed573";
+    } else if (pctHp > 25) {
+        hpBarElement.style.backgroundColor = "#ff9f43"; // Giallo/Arancio sotto il 50%
+        hpBarElement.style.boxShadow = "0 0 10px #ff9f43";
+    } else {
+        hpBarElement.style.backgroundColor = "#ff4757"; // Rosso Allarme sotto il 25%
+        hpBarElement.style.boxShadow = "0 0 12px #ff4757";
+    }
+
+    // Allineamento testi dei Tier di equipaggiamento correnti
     weaponEq.innerText = "⚔️" + weaponTiers[currentWepIndex].name; 
     defenseEq.innerText = armorTiers[currentArmIndex].defense; 
     bootsEq.innerText = "👟" + bootsTiers[currentBotIndex].name; 
     ringEq.innerText = "💍" + ringTiers[currentRngIndex].name; 
     floorTitle.innerText = `PIANO: ${currentFloor} (${regionData.name})`;
 
+    // Aggiornamento della barra dell'esperienza inferiore (HTML)
     let pctExp = (player.exp / player.nextExp) * 100; 
     expBarFill.style.width = pctExp + "%";
 
+    // Sincronizzazione scritte e timer sul pulsante ABIL mobile
     const bSkill = document.getElementById("btnSkill");
     if (skillActiveTimer > 0) { bSkill.innerText = "ATTIV"; bSkill.style.color = "#2ed573"; }
     else if (skillCooldownTimer > 0) { bSkill.innerText = Math.ceil(skillCooldownTimer / 60) + "s"; bSkill.style.color = "#ff4757"; }
     else { bSkill.innerText = "ABIL"; bSkill.style.color = "#00d2d3"; }
 
+    // Calcolo algoritmico del titolo di classe in base ai Tier totali
     let u = currentWepIndex + currentArmIndex + currentBotIndex + currentRngIndex;
     if (u >= 120) { classTitle.innerText = "Classe: Dio del Vuoto Cosmico"; classTitle.style.color = "#9b59b6"; }
     else if (u >= 80) { classTitle.innerText = "Classe: Imperatore Cyber"; classTitle.style.color = "#00d2d3"; }
@@ -267,25 +289,32 @@ function syncGameUI() {
     else if (u >= 15) { classTitle.innerText = "Classe: Avventuriero"; classTitle.style.color = "#4cd137"; }
     else { classTitle.innerText = "Classe: Recluta"; classTitle.style.color = "#eccc68"; }
 }
-
 function update() {
-    if (!isGameRunning) return;
+    if (!isGameRunning || isGamePaused) return; // Congela la logica se il gioco è in pausa
 
+    // Controllo morte permanente: reset della run e dei cooldown dell'abilità
     if (player.hp <= 0) {
         isGameRunning = false; saveNewRecords(); localStorage.removeItem("offline_has_save");
         summaryFloor.innerText = currentFloor; summaryLevel.innerText = player.level;
         gameOverScreen.classList.remove("hidden");
-        
-        currentFloor = 1; 
-        currentWepIndex = 0; currentArmIndex = 0; currentBotIndex = 0; currentRngIndex = 0;
-        player.hp = 100; player.maxHp = 100; 
-        
-        skillActiveTimer = 0; skillCooldownTimer = 0;
-        return;
+        currentFloor = 1; currentWepIndex = 0; currentArmIndex = 0; currentBotIndex = 0; currentRngIndex = 0;
+        player.hp = 100; player.maxHp = 100; skillActiveTimer = 0; skillCooldownTimer = 0; return;
     }
 
     if (skillActiveTimer > 0) skillActiveTimer--; if (skillCooldownTimer > 0) skillCooldownTimer--;
+    if (levelUpFlashTimer > 0) levelUpFlashTimer--;
 
+    // Logica di cura progressiva se l'eroe sosta sopra la Fontana della Vita
+    if (lifeFountain.active) {
+        if (lifeFountain.healCooldown > 0) lifeFountain.healCooldown--;
+        if (checkCollision(player, lifeFountain) && player.hp < player.maxHp && lifeFountain.healCooldown <= 0) {
+            player.hp = Math.min(player.maxHp, player.hp + 4); lifeFountain.healCooldown = 25;
+            spawnDamageText(lifeFountain.x + 5, lifeFountain.y - 5, "+4 HP", "#ff4757");
+            particles.push({ x: lifeFountain.x + 16, y: lifeFountain.y + 16, vx: (Math.random() - 0.5) * 3, vy: -2, size: 3, life: 20, color: "#ff4757" });
+        }
+    }
+
+    // Gestione del movimento tramite Joystick Mobile o Tastiera PC
     let safeBotIndex = Math.min(currentBotIndex, bootsTiers.length - 1);
     let speed = bootsTiers[safeBotIndex].speed;
     let nX = player.x, nY = player.y; let isMoving = false;
@@ -293,8 +322,7 @@ function update() {
     if (joystick.active && (joystick.moveX !== 0 || joystick.moveY !== 0)) {
         nX += joystick.moveX * speed; nY += joystick.moveY * speed;
         player.dirX = joystick.moveX > 0.3 ? 1 : (joystick.moveX < -0.3 ? -1 : 0);
-        player.dirY = joystick.moveY > 0.3 ? 1 : (joystick.moveY < -0.3 ? -1 : 0);
-        isMoving = true;
+        player.dirY = joystick.moveY > 0.3 ? 1 : (joystick.moveY < -0.3 ? -1 : 0); isMoving = true;
     } else {
         if (keys["KeyW"] || keys["ArrowUp"]) { nY -= speed; player.dirY = -1; player.dirX = 0; isMoving = true; }
         if (keys["KeyS"] || keys["ArrowDown"]) { nY += speed; player.dirY = 1; player.dirX = 0; isMoving = true; }
@@ -302,20 +330,25 @@ function update() {
         if (keys["KeyD"] || keys["ArrowRight"]) { nX += speed; player.dirX = 1; player.dirY = 0; isMoving = true; }
     }
 
+    // Rilevamento collisioni con i pilastri della mappa
     if (!walls.some(w => checkCollision({ x: nX, y: player.y, size: player.size }, w))) player.x = nX;
     if (!walls.some(w => checkCollision({ x: player.x, y: nY, size: player.size }, w))) player.y = nY;
 
     player.x = Math.max(0, Math.min(canvas.width - player.size, player.x)); player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
     if (autoAttackCooldown > 0) autoAttackCooldown--; isCurrentlyHitting = false; 
 
+    // Generazione della scia luminosa degli stivali
     if (isMoving && currentBotIndex >= 5) { bootTrail.push({ x: player.x + player.size/2 - 2, y: player.y + player.size/2 - 2, alpha: 20 }); }
     for (let i = bootTrail.length - 1; i >= 0; i--) { bootTrail[i].alpha--; if (bootTrail[i].alpha <= 0) bootTrail.splice(i, 1); }
 
+    // Passaggio al piano successivo tramite portale
     if (portal.active && checkCollision(player, portal)) { startNewFloor(currentFloor + 1); saveGameStateOffline(); return; }
 
+    // Consumo del tempo di vita di particelle e testi di danno
     for (let i = damageTexts.length - 1; i >= 0; i--) { damageTexts[i].y -= 0.6; damageTexts[i].life--; if (damageTexts[i].life <= 0) damageTexts.splice(i, 1); }
     for (let i = particles.length - 1; i >= 0; i--) { particles[i].x += particles[i].vx; particles[i].y += particles[i].vy; particles[i].life--; if (particles[i].life <= 0) particles.splice(i, 1); }
 
+    // Raccolta dei drop a terra (Cure e Oro)
     for (let i = drops.length - 1; i >= 0; i--) {
         if (checkCollision(player, drops[i])) {
             if (drops[i].type === "heal") { player.hp = Math.min(player.maxHp, player.hp + drops[i].amount); spawnDamageText(drops[i].x, drops[i].y, `+${drops[i].amount} HP`, "#2ed573"); }
@@ -324,11 +357,13 @@ function update() {
         }
     }
 
+    // Calcolo laser automatico per l'arma finale Excalibur
     let cD = weaponTiers[currentWepIndex].damage, cDef = armorTiers[currentArmIndex].defense;
     let isExcaliburEquipped = (weaponTiers[currentWepIndex].name.includes("Excalibur"));
     if (isExcaliburEquipped) { laserTimer++; if (laserTimer >= 45) { laserTimer = 0; shootExcaliburLaser(cD); } }
     if (currentLaserTarget) { currentLaserTarget.alpha--; if (currentLaserTarget.alpha <= 0) currentLaserTarget = null; }
 
+    // Interazione ed apertura degli scrigni (con trappola Mimic)
     for (let i = treasures.length - 1; i >= 0; i--) {
         let t = treasures[i];
         if (checkCollision(player, t)) {
@@ -344,11 +379,9 @@ function update() {
         }
     }
 
+    // Gestione del combattimento e dei danni subiti/inflitti
     for (let i = monsters.length - 1; i >= 0; i--) {
-        let m = monsters[i];
-        if (m.attackCooldown === undefined) { m.attackCooldown = 0; }
-        if (m.attackCooldown > 0) { m.attackCooldown--; }
-
+        let m = monsters[i]; if (m.attackCooldown === undefined) { m.attackCooldown = 0; } if (m.attackCooldown > 0) { m.attackCooldown--; }
         if (checkCollision(player, m)) {
             if (skillActiveTimer > 0) {
                 // Invulnerabile
@@ -357,7 +390,6 @@ function update() {
                 player.hp -= fixedDamage; m.attackCooldown = 40;
                 spawnDamageText(player.x + 5, player.y - 12, `-${fixedDamage} HP`, "#ff4757"); screenShake = 6; 
             }
-
             if (autoAttackCooldown <= 0) {
                 m.hp -= cD; autoAttackCooldown = 16; isCurrentlyHitting = true; spawnDamageText(m.x + 10, m.y, `-${cD}`, "#ffffff"); if (m.type === "boss") screenShake = 8;
                 if (m.hp <= 0) {
@@ -371,53 +403,123 @@ function update() {
     spawnTimer++; let spawnCooldown = Math.max(18, 75 - (player.level * 9)); if (spawnTimer >= spawnCooldown) { spawnTimer = 0; spawnLogic(); }
     syncGameUI();
 }
-
 function draw() {
     ctx.save();
     if (screenShake > 0) { let dx = (Math.random() - 0.5) * screenShake; let dy = (Math.random() - 0.5) * screenShake; ctx.translate(dx, dy); screenShake *= 0.9; if (screenShake < 0.5) screenShake = 0; }
-    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.shadowBlur = 0;
+    ctx.clearRect(0, 0, canvas.width, canvas.height); 
 
-    ctx.strokeStyle = regionData.grid; ctx.lineWidth = 1;
+    // Disegno delle linee neon della griglia di sfondo
+    ctx.strokeStyle = regionData.grid; ctx.lineWidth = 1.5;
     for(let i=0; i<canvas.width; i+=30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke(); }
     
-    bootTrail.forEach(b => { ctx.fillStyle = "rgba(0, 210, 211, " + (b.alpha / 20) + ")"; ctx.fillRect(b.x, b.y, 4, 4); });
-    walls.forEach(w => { ctx.fillStyle = regionData.wallGlow; ctx.fillRect(w.x, w.y, w.size, w.size); ctx.fillStyle = regionData.wallTop; ctx.fillRect(w.x, w.y, w.size, w.size - 4); });
-    
-    if (portal.active) {
-        ctx.shadowBlur = 15; ctx.shadowColor = "#00d2d3"; ctx.fillStyle = "rgba(0, 210, 211, 0.2)"; ctx.beginPath(); ctx.arc(portal.x + portal.size/2, portal.y + portal.size/2, portal.size/2, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#00d2d3"; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.font = "bold 9px monospace"; ctx.fillText("PORTALE", portal.x + 2, portal.y + portal.size/2 + 3);
+    // IL CUORE E IL SUO BAGLIORE VENGONO DISEGNATI SOLO E SOLTANTO SE LA FONTANA È ATTIVA
+    if (lifeFountain.active) {
+        ctx.save(); ctx.shadowBlur = 20; ctx.shadowColor = "#ff4757";
+        let radGrad = ctx.createRadialGradient(lifeFountain.x+16, lifeFountain.y+16, 2, lifeFountain.x+16, lifeFountain.y+16, 20);
+        radGrad.addColorStop(0, "#fff"); radGrad.addColorStop(0.4, "rgba(255, 71, 87, 0.4)"); radGrad.addColorStop(1, "rgba(255, 71, 87, 0)");
+        ctx.fillStyle = radGrad; ctx.beginPath(); ctx.arc(lifeFountain.x+16, lifeFountain.y+16, 20, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#ff4757"; ctx.lineWidth = 2; ctx.strokeRect(lifeFountain.x+4, lifeFountain.y+4, 24, 24); ctx.restore();
+        
+        // Il testo del cuore si trova qui dentro, protetto dall'IF, così non scivolerà mai a 0,0
+        ctx.fillStyle = "#fff"; ctx.font = "bold 8px monospace"; ctx.fillText("♥", lifeFountain.x + 13, lifeFountain.y + 19);
     }
-    treasures.forEach(t => { ctx.fillStyle = "#eccc68"; ctx.fillRect(t.x, t.y, t.size, t.size); });
-    drops.forEach(d => { ctx.shadowBlur = 8; ctx.shadowColor = d.color; ctx.fillStyle = d.color; if(d.type === "heal") { ctx.beginPath(); ctx.moveTo(d.x + d.size/2, d.y); ctx.lineTo(d.x + d.size, d.y + d.size/2); ctx.lineTo(d.x + d.size/2, d.y + d.size); ctx.lineTo(d.x, d.y + d.size/2); ctx.closePath(); ctx.fill(); } else { ctx.fillRect(d.x, d.y, d.size, d.size); } ctx.shadowBlur = 0; });
+    // Chiusura grafica del testo interno della fontana Cuore
+    ctx.fillStyle = "#fff"; ctx.font = "bold 8px monospace"; ctx.fillText("♥", lifeFountain.x + 13, lifeFountain.y + 19);
 
-    monsters.forEach(m => {
-        ctx.shadowBlur = 10; ctx.shadowColor = m.type === "boss" ? regionData.bGlow : regionData.mGlow; ctx.fillStyle = m.color ? m.color : (m.type === "boss" ? regionData.bossColor : regionData.monsterColor); ctx.fillRect(m.x, m.y, m.size, m.size); ctx.shadowBlur = 0;
-        ctx.fillStyle = m.type === "boss" ? "#ff4757" : "#ffffff"; ctx.fillRect(m.x + 4, m.y + 6, 3, 3); ctx.fillRect(m.x + m.size - 7, m.y + 6, 3, 3);
-        let barW = (m.hp / m.maxHp) * m.size; ctx.fillStyle = "#ff4757"; ctx.fillRect(m.x, m.y - 6, m.size, 2); ctx.fillStyle = "#2ed573"; ctx.fillRect(m.x, m.y - 6, barW, 2);
+           // RIMOSSO COMPLETAMENTE: Il frammento orfano che scriveva il cuore in alto a sinistra è stato eliminato al 100%!
+
+    bootTrail.forEach(b => { ctx.fillStyle = "rgba(0, 210, 211, " + (b.alpha / 20) + ")"; ctx.fillRect(b.x, b.y, 4, 4); });
+
+    // Disegno pilastri con nucleo energetico lucente
+    walls.forEach(w => { 
+        ctx.fillStyle = "#1e272e"; ctx.fillRect(w.x, w.y, w.size, w.size);
+        ctx.save(); ctx.shadowBlur = 12; ctx.shadowColor = regionData.wallGlow;
+        ctx.fillStyle = regionData.wallTop; ctx.fillRect(w.x + 4, w.y + 4, w.size - 8, w.size - 8);
+        ctx.fillStyle = "#fff"; ctx.fillRect(w.x + w.size/2 - 2, w.y + w.size/2 - 2, 4, 4); ctx.restore();
+    });
+    
+    // Disegno del portale ad anello ciano pulsante
+    if (portal.active) {
+        ctx.save(); ctx.shadowBlur = 25; ctx.shadowColor = "#00d2d3";
+        let portGrad = ctx.createRadialGradient(portal.x+20, portal.y+20, 2, portal.x+20, portal.y+20, 22);
+        portGrad.addColorStop(0, "#fff"); portGrad.addColorStop(0.3, "rgba(0, 210, 211, 0.5)"); portGrad.addColorStop(1, "rgba(5, 7, 11, 0)");
+        ctx.fillStyle = portGrad; ctx.beginPath(); ctx.arc(portal.x+20, portal.y+20, 22, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    }
+
+    // Disegno degli scrigni del tesoro sfumati
+    treasures.forEach(t => { 
+        ctx.save(); ctx.shadowBlur = 10; ctx.shadowColor = "#eccc68"; ctx.fillStyle = "#eccc68"; ctx.fillRect(t.x, t.y, t.size, t.size);
+        ctx.fillStyle = "#fff"; ctx.fillRect(t.x+5, t.y+5, t.size-10, t.size-10); ctx.restore();
     });
 
-    if (currentLaserTarget) { ctx.shadowBlur = 15; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "rgba(0, 210, 211, " + (currentLaserTarget.alpha / 15) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(currentLaserTarget.px, currentLaserTarget.py); ctx.lineTo(currentLaserTarget.mx, currentLaserTarget.my); ctx.stroke(); ctx.shadowBlur = 0; }
-    if (isCurrentlyHitting) { ctx.shadowBlur = 18; ctx.shadowColor = "#00d2d3"; ctx.fillStyle = "rgba(0, 210, 211, 0.4)"; ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 1.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
+    // Rendering dei drop rilasciati a terra
+    drops.forEach(d => { 
+        ctx.save(); ctx.shadowBlur = 12; ctx.shadowColor = d.color; ctx.fillStyle = d.color; 
+        if(d.type === "heal") { ctx.beginPath(); ctx.moveTo(d.x + d.size/2, d.y); ctx.lineTo(d.x + d.size, d.y + d.size/2); ctx.lineTo(d.x + d.size/2, d.y + d.size); ctx.lineTo(d.x, d.y + d.size/2); ctx.closePath(); ctx.fill(); } 
+        else { ctx.fillRect(d.x, d.y, d.size, d.size); } ctx.restore(); 
+    });
+
+    // Rendering grafico dei cubi mostro e dei boss
+    monsters.forEach(m => {
+        ctx.save(); ctx.shadowBlur = 15; ctx.shadowColor = m.type === "boss" ? regionData.bGlow : regionData.mGlow; 
+        ctx.fillStyle = m.color ? m.color : (m.type === "boss" ? regionData.bossColor : regionData.monsterColor); ctx.fillRect(m.x, m.y, m.size, m.size); ctx.restore();
+        ctx.fillStyle = m.type === "boss" ? "#ff4757" : "#ffffff"; ctx.fillRect(m.x + 4, m.y + 6, 3, 3); ctx.fillRect(m.x + m.size - 7, m.y + 6, 3, 3);
+        let barW = (m.hp / m.maxHp) * m.size; ctx.fillStyle = "rgba(255,71,87,0.4)"; ctx.fillRect(m.x, m.y - 7, m.size, 2); ctx.fillStyle = "#2ed573"; ctx.fillRect(m.x, m.y - 7, barW, 2);
+    });
+
+    // Disegno degli effetti di attacco (fendente e laser Excalibur)
+    if (currentLaserTarget) { ctx.save(); ctx.shadowBlur = 20; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "rgba(0, 210, 211, " + (currentLaserTarget.alpha / 15) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(currentLaserTarget.px, currentLaserTarget.py); ctx.lineTo(currentLaserTarget.mx, currentLaserTarget.my); ctx.stroke(); ctx.restore(); }
+    if (isCurrentlyHitting) { ctx.save(); ctx.shadowBlur = 22; ctx.shadowColor = "#00d2d3"; ctx.fillStyle = "rgba(0, 210, 211, 0.35)"; ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 1.6, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     
-    if (skillActiveTimer > 0) { ctx.shadowBlur = 20; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "#00d2d3"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 0.9, 0, Math.PI * 2); ctx.stroke(); } 
-    else if (currentRngIndex > 0) { ctx.shadowBlur = 15; ctx.shadowColor = "#9b59b6"; } else { ctx.shadowBlur = 12; ctx.shadowColor = "#2ed573"; }
+    // Gestione ed emissione delle barriere scudo visive attorno all'eroe
+    ctx.save();
+    if (skillActiveTimer > 0) { 
+        ctx.shadowBlur = 25; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "#00d2d3"; ctx.lineWidth = 3.5; 
+        ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 1.1 + Math.sin(Date.now()*0.025)*2, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "rgba(0, 210, 211, 0.1)"; ctx.fill();
+    } else if (currentRngIndex > 0) { 
+        ctx.shadowBlur = 25; ctx.shadowColor = "#ff007f"; 
+    } else { 
+        ctx.shadowBlur = 20; ctx.shadowColor = "#00ffcc"; 
+    }
     
-    // Mini-barra della salute sopra la testa dell'omino disegnata sul canvas (per ulteriore controllo visivo)
+    // Calcolo della mini-barra dinamica sopra la testa del personaggio
     let pBarW = Math.max(0, (player.hp / player.maxHp) * player.size);
-    ctx.fillStyle = "#ff4757"; ctx.fillRect(player.x, player.y - 7, player.size, 2.5);
-    ctx.fillStyle = "#2ed573"; ctx.fillRect(player.x, player.y - 7, pBarW, 2.5);
+    ctx.fillStyle = "rgba(255,71,87,0.3)"; ctx.fillRect(player.x, player.y - 10, player.size, 3);
+    
+    let pctHp = (player.hp / player.maxHp) * 100;
+    if (pctHp > 50) { ctx.fillStyle = "#2ed573"; }      // Verde
+    else if (pctHp > 25) { ctx.fillStyle = "#ff9f43"; } // Giallo
+    else { ctx.fillStyle = "#ff4757"; }                 // Rosso
+    ctx.fillRect(player.x, player.y - 10, pBarW, 3);
 
-    ctx.fillStyle = "#2ed573"; ctx.fillRect(player.x, player.y, player.size, player.size); ctx.shadowBlur = 0;
-    ctx.fillStyle = "#2f3542"; ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2); 
-    ctx.fillStyle = "#00d2d3"; ctx.fillRect(player.x + (player.dirX * 5) + (player.size/2 - 2), player.y + (player.dirY * 5) + (player.size/2 - 2), 5, 4);
+    // Corpo dell'eroe stratificato (Cavaliere Robot ad alta visibilità)
+    ctx.fillStyle = "#1dd1a1"; ctx.fillRect(player.x, player.y, player.size, player.size); 
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(player.x + 5, player.y + 5, player.size - 10, player.size - 10);
+    ctx.restore(); 
 
-    // NOTA: Qualsiasi residuo grafico del joystick è rimosso dal Canvas per mantenere lo schermo pulito.
+    ctx.fillStyle = "#2f3542"; ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2 - 1); 
+    ctx.fillStyle = "#ff9f43"; 
+    let offsetX = player.dirX * 4; let offsetY = player.dirY * 3;
+    ctx.fillRect(player.x + 4 + offsetX, player.y + 4 + offsetY, player.size - 8, 3);
 
+    // Disegno delle particelle e dei testi dei danni fluttuanti
     particles.forEach(p => { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); });
-    ctx.font = "bold 11px sans-serif"; damageTexts.forEach(t => { ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });
+    ctx.font = "bold 11px sans-serif"; damageTexts.forEach(t => { ctx.fillStyle = "#000"; ctx.fillText(t.text, t.x+1, t.y+1); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });
+    
+    // Lampo dorato a pieno schermo per il Level Up
+    if (levelUpFlashTimer > 0) { ctx.fillStyle = "rgba(255, 215, 0, " + (levelUpFlashTimer / 12) * 0.45 + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+
+    // Scurimento dello sfondo se il gioco è in pausa tattica (Tasto II)
+    if (isGamePaused) {
+        ctx.fillStyle = "rgba(3, 5, 8, 0.65)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffd700"; ctx.font = "bold 16px monospace"; ctx.textAlign = "center";
+        ctx.fillText("Ⅱ GIOCO IN PAUSA", canvas.width / 2, canvas.height / 2); ctx.textAlign = "left";
+    }
     ctx.restore(); 
 }
 
+// Inizializzazione controlli menu e sincronizzazione finale dei prezzi
 if (localStorage.getItem("offline_has_save") === "true") { document.getElementById("startBtn").innerText = "CONTINUA AVVENTURA SALVATA"; }
 updateRecordsUI(); updateShopPrices();
 

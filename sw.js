@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-rpg-v2'; // Aggiornato a v2 per forzare il refresh
+const CACHE_NAME = 'neon-rpg-v15'; // Aggiornato a v9 per forzare il refresh di tutte le grafiche
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,6 @@ const ASSETS = [
   './game.js'
 ];
 
-// Installa il Service Worker e salva i file aggiornati
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -15,7 +14,6 @@ self.addEventListener('install', (e) => {
   );
 });
 
-// Cancella le vecchie cache (come la v1) per sbloccare la griglia offline
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => {
@@ -30,7 +28,6 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Intercetta le richieste e carica i file corretti dalla nuova cache
 self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.match(e.request).then((response) => {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-rpg-v15'; // Aggiornato a v9 per forzare il refresh di tutte le grafiche
+const CACHE_NAME = 'neon-rpg-v20'; // Aggiornato a v20 per sbloccare i 100 piani e 40 tier
 const ASSETS = [
   './',
   './index.html',

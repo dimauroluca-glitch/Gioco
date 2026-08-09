@@ -419,16 +419,16 @@ function draw() {
     ctx.fillRect(player.x, player.y, player.size, player.size); 
     ctx.shadowBlur = 0;
 
-        // Renderizzazione visiva dell'elmo e del mirino di direzione del giocatore
+    // Disegna elmo e mirino sul corpo del personaggio
     ctx.fillStyle = "#2f3542"; 
     ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2); 
     
     ctx.fillStyle = "#00d2d3"; 
     ctx.fillRect(player.x + (player.dirX * 5) + (player.size/2 - 2), player.y + (player.dirY * 5) + (player.size/2 - 2), 5, 4);
 
-    // RIMOSSO COMPLETAMENTE: Il blocco che disegnava il joystick azzurro sul Canvas è stato eliminato per pulire la visuale!
+    // NOTA: Il blocco grafico del joystick sul Canvas è stato eliminato definitivamente al 100%.
 
-    // Disegno grafico delle particelle attive (esplosione, fumo, morte)
+    // Disegna le particelle di fumo/morte a terra
     particles.forEach(p => { 
         ctx.fillStyle = p.color; 
         ctx.fillRect(p.x, p.y, p.size, p.size); 
@@ -453,7 +453,7 @@ if (localStorage.getItem("offline_has_save") === "true") {
 updateRecordsUI(); 
 updateShopPrices();
 
-// Funzione principale del ciclo di gioco infinito basato sui fotogrammi del browser
+// Funzione principale del ciclo di gioco continuo a 60 frame
 function gameLoop() { 
     update(); 
     draw(); 

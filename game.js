@@ -1,16 +1,12 @@
-// REGISTRAZIONE DEL SERVICE WORKER PER IL GIOCO OFFLINE
-if ('serviceWorker' in navigator) {
+// REGISTRAZIONE DEL SERVICE WORKER CON PROTEZIONE LOCALE (Evita blocchi se testato da PC)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
-            .then(reg => console.log('Gioco pronto per l\'uso offline!', reg.scope))
-            .catch(err => console.log('Errore registrazione offline:', err));
+            .then(reg => console.log('Gioco pronto offline!', reg.scope))
+            .catch(err => console.log('Errore offline:', err));
     });
 }
 
-// (Da qui in poi prosegue il tuo codice normale della Cornice 1)
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
-// ... il resto della cornice 1 ...
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -65,7 +61,7 @@ let screenShake = 0;
 let drops = []; 
 let bootTrail = []; 
 
-// VARIABILI DEL NUOVO JOYSTICK TOUCH
+// Struttura corretta dei dati del Joystick analogico
 let joystick = { active: false, startX: 0, startY: 0, curX: 0, myY: 0, moveX: 0, moveY: 0 };
 
 let portal = { x: 205, y: 205, size: 40, active: false };
@@ -119,33 +115,33 @@ function triggerSpecialSkill() {
         skillActiveTimer = 200; skillCooldownTimer = 600; spawnDamageText(player.x - 5, player.y - 15, "SCUDO ATTIVO!", "#00d2d3");
     }
 }
-// AGGANCIO E LETTURA TOUCH DELL'AREA SINITRA (Joystick virtuale trascinabile)
+// CORRETTO: e.touches[0] mappa in modo esatto le coordinate mobile per non mandare in blocco JS
 const jZone = document.getElementById("joystickZone");
 
 jZone.addEventListener("touchstart", (e) => {
     e.preventDefault();
-    let t = e.touches[0];
+    if (!e.touches || e.touches.length === 0) return;
+    let touch = e.touches[0];
     let rect = jZone.getBoundingClientRect();
     joystick.active = true;
-    joystick.startX = t.clientX - rect.left;
-    joystick.startY = t.clientY - rect.top;
+    joystick.startX = touch.clientX - rect.left;
+    joystick.startY = touch.clientY - rect.top;
     joystick.curX = joystick.startX;
     joystick.myY = joystick.startY;
 });
 
 jZone.addEventListener("touchmove", (e) => {
     e.preventDefault();
-    if (!joystick.active) return;
-    let t = e.touches[0];
+    if (!joystick.active || !e.touches || e.touches.length === 0) return;
+    let touch = e.touches[0];
     let rect = jZone.getBoundingClientRect();
-    joystick.curX = t.clientX - rect.left;
-    joystick.myY = t.clientY - rect.top;
+    joystick.curX = touch.clientX - rect.left;
+    joystick.myY = touch.clientY - rect.top;
 
-    // Calcolo vettoriale dello spostamento e dell'inclinazione del pollice
     let dx = joystick.curX - joystick.startX;
     let dy = joystick.myY - joystick.startY;
     let dist = Math.sqrt(dx * dx + dy * dy);
-    let maxDist = 40; // Raggio massimo del pomello del joystick
+    let maxDist = 40; 
 
     if (dist > maxDist) {
         joystick.moveX = dx / dist;
@@ -278,7 +274,6 @@ function update() {
     let nX = player.x, nY = player.y;
     let isMoving = false;
 
-    // INTEGRAZIONE MOVIMENTO: Legge sia Tastiera (PC) che l'inclinazione del Joystick (Mobile)
     if (joystick.active && (joystick.moveX !== 0 || joystick.moveY !== 0)) {
         nX += joystick.moveX * speed;
         nY += joystick.moveY * speed;
@@ -353,6 +348,7 @@ function update() {
     spawnTimer++; let spawnCooldown = Math.max(18, 75 - (player.level * 9)); if (spawnTimer >= spawnCooldown) { spawnTimer = 0; spawnLogic(); }
     syncGameUI();
 }
+
 function draw() {
     ctx.save();
     if (screenShake > 0) { let dx = (Math.random() - 0.5) * screenShake; let dy = (Math.random() - 0.5) * screenShake; ctx.translate(dx, dy); screenShake *= 0.9; if (screenShake < 0.5) screenShake = 0; }
@@ -377,31 +373,107 @@ function draw() {
         let barW = (m.hp / m.maxHp) * m.size; ctx.fillStyle = "#ff4757"; ctx.fillRect(m.x, m.y - 6, m.size, 2); ctx.fillStyle = "#2ed573"; ctx.fillRect(m.x, m.y - 6, barW, 2);
     });
 
-    if (currentLaserTarget) { ctx.shadowBlur = 15; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "rgba(0, 210, 211, " + (currentLaserTarget.alpha / 15) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(currentLaserTarget.px, currentLaserTarget.py); ctx.lineTo(currentLaserTarget.mx, currentLaserTarget.my); ctx.stroke(); ctx.shadowBlur = 0; }
-    if (isCurrentlyHitting) { ctx.shadowBlur = 18; ctx.shadowColor = "#00d2d3"; ctx.fillStyle = "rgba(0, 210, 211, 0.4)"; ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 1.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
-    
-    if (skillActiveTimer > 0) { ctx.shadowBlur = 20; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "#00d2d3"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 0.9, 0, Math.PI * 2); ctx.stroke(); } 
-    else if (currentRngIndex > 0) { ctx.shadowBlur = 15; ctx.shadowColor = "#9b59b6"; } else { ctx.shadowBlur = 12; ctx.shadowColor = "#2ed573"; }
-    
-    ctx.fillStyle = "#2ed573"; ctx.fillRect(player.x, player.y, player.size, player.size); ctx.shadowBlur = 0;
-    ctx.fillStyle = "#2f3542"; ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2); 
-    ctx.fillStyle = "#00d2d3"; ctx.fillRect(player.x + (player.dirX * 5) + (player.size/2 - 2), player.y + (player.dirY * 5) + (player.size/2 - 2), 5, 4);
+    // Renderizzazione visiva del raggio laser di Excalibur se ha un bersaglio attivo
+    if (currentLaserTarget) { 
+        ctx.shadowBlur = 15; 
+        ctx.shadowColor = "#00d2d3"; 
+        ctx.strokeStyle = "rgba(0, 210, 211, " + (currentLaserTarget.alpha / 15) + ")"; 
+        ctx.lineWidth = 4; 
+        ctx.beginPath(); 
+        ctx.moveTo(currentLaserTarget.px, currentLaserTarget.py); 
+        ctx.lineTo(currentLaserTarget.mx, currentLaserTarget.my); 
+        ctx.stroke(); 
+        ctx.shadowBlur = 0; 
+    }
 
-    // DISEGNO GRAFICO DEL JOYSTICK DI TRASCINAMENTO SUL CANVAS SE IL TOUCH È ATTIVO
+    // Renderizzazione visiva dell'aura circolare del fendente ad auto-attacco
+    if (isCurrentlyHitting) { 
+        ctx.shadowBlur = 18; 
+        ctx.shadowColor = "#00d2d3"; 
+        ctx.fillStyle = "rgba(0, 210, 211, 0.4)"; 
+        ctx.beginPath(); 
+        ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 1.5, 0, Math.PI * 2); 
+        ctx.fill(); 
+        ctx.shadowBlur = 0; 
+    }
+    
+    // Gestione ed emissione dei bagliori dell'eroe (Scudo abilità, Anello Anima o Aura base)
+    if (skillActiveTimer > 0) { 
+        ctx.shadowBlur = 20; 
+        ctx.shadowColor = "#00d2d3"; 
+        ctx.strokeStyle = "#00d2d3"; 
+        ctx.lineWidth = 3; 
+        ctx.beginPath(); 
+        ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 0.9, 0, Math.PI * 2); 
+        ctx.stroke(); 
+    } else if (currentRngIndex > 0) { 
+        ctx.shadowBlur = 15; 
+        ctx.shadowColor = "#9b59b6"; 
+    } else { 
+        ctx.shadowBlur = 12; 
+        ctx.shadowColor = "#2ed573"; 
+    }
+    
+    // Corpo base del Giocatore (Cavaliere Neon Verde)
+    ctx.fillStyle = "#2ed573"; 
+    ctx.fillRect(player.x, player.y, player.size, player.size); 
+    ctx.shadowBlur = 0;
+
+    // Renderizzazione visiva dell'elmo del giocatore
+    ctx.fillStyle = "#2f3542"; 
+    ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2); 
+    
+    // Mirino neon ciano che segue la direzione dello sguardo
+    ctx.fillStyle = "#00d2d3"; 
+    ctx.fillRect(player.x + (player.dirX * 5) + (player.size/2 - 2), player.y + (player.dirY * 5) + (player.size/2 - 2), 5, 4);
+
+    // Disegno grafico del joystick a schermo se l'area di sinistra rileva un touch attivo
     if (joystick.active) {
-        ctx.shadowBlur = 10; ctx.shadowColor = "#00d2d3";
-        ctx.strokeStyle = "rgba(0, 210, 211, 0.4)"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 40, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = "rgba(0, 210, 211, 0.7)"; ctx.beginPath(); ctx.arc(joystick.curX, joystick.myY, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 10; 
+        ctx.shadowColor = "#00d2d3";
+        ctx.strokeStyle = "rgba(0, 210, 211, 0.4)"; 
+        ctx.lineWidth = 2;
+        ctx.beginPath(); 
+        ctx.arc(joystick.startX, joystick.startY, 40, 0, Math.PI * 2); 
+        ctx.stroke();
+        ctx.fillStyle = "rgba(0, 210, 211, 0.7)"; 
+        ctx.beginPath(); 
+        ctx.arc(joystick.curX, joystick.myY, 16, 0, Math.PI * 2); 
+        ctx.fill();
         ctx.shadowBlur = 0;
     }
 
-    particles.forEach(p => { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); });
-    ctx.font = "bold 11px sans-serif"; damageTexts.forEach(t => { ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });
-    ctx.restore(); 
+    // Disegno grafico delle particelle attive (esplosione, fumo, morte)
+    particles.forEach(p => { 
+        ctx.fillStyle = p.color; 
+        ctx.fillRect(p.x, p.y, p.size, p.size); 
+    });
+
+    // Scrittura dei numeri di danno ed EXP fluttuanti a schermo
+    ctx.font = "bold 11px sans-serif"; 
+    damageTexts.forEach(t => { 
+        ctx.fillStyle = t.color; 
+        ctx.fillText(t.text, t.x, t.y); 
+    });
+    
+    ctx.restore(); // Annulla lo screen shake ripristinando le coordinate del Canvas per il frame successivo
 }
 
-if (localStorage.getItem("offline_has_save") === "true") { document.getElementById("startBtn").innerText = "CONTINUA AVVENTURA SALVATA"; }
-updateRecordsUI(); updateShopPrices();
-function gameLoop() { update(); draw(); requestAnimationFrame(gameLoop); }
+// Sincronizzazione del testo del menu iniziale se rileva un file di salvataggio offline locale
+if (localStorage.getItem("offline_has_save") === "true") { 
+    document.getElementById("startBtn").innerText = "CONTINUA AVVENTURA SALVATA"; 
+}
+
+// Caricamento dei record storici e sincronizzazione prezzi dello Shop
+updateRecordsUI(); 
+updateShopPrices();
+
+// Definizione del loop di gioco infinito basato sui fotogrammi del browser
+function gameLoop() { 
+    update(); 
+    draw(); 
+    requestAnimationFrame(gameLoop); 
+}
+
+// Avvio definitivo dell'applicazione
 gameLoop();

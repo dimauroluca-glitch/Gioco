@@ -1,3 +1,16 @@
+// REGISTRAZIONE DEL SERVICE WORKER PER IL GIOCO OFFLINE
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => console.log('Gioco pronto per l\'uso offline!', reg.scope))
+            .catch(err => console.log('Errore registrazione offline:', err));
+    });
+}
+
+// (Da qui in poi prosegue il tuo codice normale della Cornice 1)
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+// ... il resto della cornice 1 ...
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 

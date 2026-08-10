@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-rpg-v30'; // Saltiamo a v30 per forzare la pulizia radicale della cache
+const CACHE_NAME = 'neon-rpg-v35'; // Saltiamo a v30 per forzare la pulizia radicale della cache
 const ASSETS = [
   './',
   './index.html',

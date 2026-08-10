@@ -172,12 +172,20 @@ function startNewFloor(floorNumber) {
     updateRegionTheme(); generateFewerWalls();
     player.x = 215; player.y = 215;
 
-    if (Math.random() < 0.15) {
+    // MECCANICA FONTANA: Ha il 12% di chance di apparire in un punto casuale ad ogni piano
+    if (Math.random() < 0.12) {
         lifeFountain = { x: Math.random() * (canvas.width - 45) + 5, y: Math.random() * (canvas.height - 45) + 5, size: 32, active: true, healCooldown: 0 };
+        
+        // CORRETTO: Se la fontana tocca un muro o nasce sopra al giocatore, viene spenta e le sue coordinate vengono resettate a zero
         if (walls.some(w => checkCollision(lifeFountain, w)) || checkCollision({ ...lifeFountain, size: 80 }, player)) {
             lifeFountain.active = false; 
+            lifeFountain.x = -999; lifeFountain.y = -999; // Sposta i parametri fuori dallo schermo per evitare frammenti orfani
         }
-    } else { lifeFountain.active = false; }
+    } else { 
+        // CORRETTO: Se la fontana non deve nascere in questo piano, pulisce e azzera radicalmente le sue coordinate vecchie
+        lifeFountain.active = false; 
+        lifeFountain.x = -999; lifeFountain.y = -999; 
+    }
 
     for (let i = 0; i < 20; i++) { spawnLogic(); }
 }
@@ -237,7 +245,7 @@ function shootExcaliburLaser(currentDmg) {
 }
 
 function spawnDamageText(x, y, text, color) { damageTexts.push({ x: x, y: y, text: text, color: color, life: 35 }); }
-function spawnDeathParticles(x, y, color) { for (let i = 0; i < 16; i++) { particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, size: Math.random() * 3 + 1, life: 25, color: color }); } }
+function spawnDeathParticles(x, y, color) { for (let i = 0; i < 16; i++) { particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 4, size: Math.random() * 3 + 1, life: 25, color: color }); } }
 function checkCollision(r1, r2) { return r1.x < r2.x + r2.size && r1.x + r1.size > r2.x && r1.y < r2.y + r2.size && r1.y + r1.size > r2.y; }
 function checkLevelUp() { if (player.exp >= player.nextExp) { player.exp -= player.nextExp; player.level++; player.nextExp = Math.floor(player.nextExp * 1.6); player.maxHp += 20; player.hp = player.maxHp; levelUpFlashTimer = 12; spawnDeathParticles(player.x + player.size/2, player.y + player.size/2, "#ffd700"); spawnDamageText(player.x + 5, player.y - 15, "LEVEL UP!", "#ffd700"); saveGameStateOffline(); } }
 function syncGameUI() {

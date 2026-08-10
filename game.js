@@ -222,16 +222,15 @@ function startNewFloor(floorNumber) {
     updateRegionTheme(); generateFewerWalls();
     player.x = 215; player.y = 215;
 
-    // LOGICA ENDGAME PIANO 100: Genera esclusivamente il Super Boss Divino Supremo senza muri intralcianti
     if (currentFloor === 100) {
         walls = []; lifeFountain.active = false; lifeFountain.x = -999; lifeFountain.y = -999;
         monsters.push({
-            x: 200, y: 100, size: 55, // Immenso sprite boss a centro griglia
+            x: 200, y: 100, size: 55, 
             hp: 6500, maxHp: 6500, touchDmg: 45, reward: 2500, exp: 2000,
             type: "superboss", color: "#ffffff", shootTimer: 0
         });
         spawnDamageText(150, 200, "DIVINITÀ SUPREMA APPARSA!", "#ffd700");
-        return; // Interrompe il normale spawner dei goblin comuni
+        return; 
     }
 
     if (Math.random() < 0.12) {
@@ -245,7 +244,7 @@ function startNewFloor(floorNumber) {
 }
 
 function spawnLogic() {
-    if (currentFloor === 100) return; // Nessun minion generato nella stanza del Super Boss
+    if (currentFloor === 100) return; 
     let difficultyMultiplier = 1 + (currentFloor * 0.45);
     if (monsters.length < 5) {
         let testM = { x: Math.random() * (canvas.width - 32), y: Math.random() * (canvas.height - 32) };
@@ -270,7 +269,6 @@ function spawnLogic() {
 
 function handleMonsterDeath(monster) {
     if (monster.type === "superboss") {
-        // TRIGGER DI VITTORIA: Sconfiggendo il boss si apre la schermata finale e si attiva lo show dei fuochi
         isGameRunning = false;
         document.getElementById("vicLevel").innerText = player.level;
         document.getElementById("vicGold").innerText = player.gold;
@@ -310,7 +308,24 @@ function shootExcaliburLaser(currentDmg) {
 function spawnDamageText(x, y, text, color) { damageTexts.push({ x: x, y: y, text: text, color: color, life: 35 }); }
 function spawnDeathParticles(x, y, color) { for (let i = 0; i < 16; i++) { particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 4, size: Math.random() * 3 + 1, life: 25, color: color }); } }
 function checkCollision(r1, r2) { return r1.x < r2.x + r2.size && r1.x + r1.size > r2.x && r1.y < r2.y + r2.size && r1.y + r1.size > r2.y; }
-function checkLevelUp() { if (player.exp >= player.nextExp) { player.exp -= player.nextExp; player.level++; player.nextExp = Math.floor(player.nextExp * 1.6); player.maxHp += 20; player.hp = player.maxHp; levelUpFlashTimer = 12; spawnDeathParticles(player.x + player.size/2, player.y + player.size/2, "#ffd700"); spawnDamageText(player.x + 5, player.y - 15, "LEVEL UP!", "#ffd700"); saveGameStateOffline(); } }
+
+// CORRETTO: Modificata la formula matematica per impedire il salto visivo del Livello 7
+function checkLevelUp() { 
+    if (player.exp >= player.nextExp) { 
+        player.exp -= player.nextExp; 
+        player.level++; 
+        
+        // Moltiplicatore ridotto a 1.4 per rendere la curva di sblocco dei livelli lineare e priva di bug
+        player.nextExp = Math.floor(player.nextExp * 1.4); 
+        player.maxHp += 20; 
+        player.hp = player.maxHp; 
+        
+        levelUpFlashTimer = 12; 
+        spawnDeathParticles(player.x + player.size/2, player.y + player.size/2, "#ffd700"); 
+        spawnDamageText(player.x + 5, player.y - 15, "LEVEL UP!", "#ffd700"); 
+        saveGameStateOffline(); 
+    } 
+}
 function syncGameUI() {
     hpLabel.innerText = Math.max(0, Math.floor(player.hp)); maxHpLabel.innerText = player.maxHp; levelLabel.innerText = player.level; goldLabel.innerText = player.gold;
     let pctHp = (player.hp / player.maxHp) * 100; const hpBarElement = document.getElementById("hpBarFill"); hpBarElement.style.width = Math.max(0, pctHp) + "%";

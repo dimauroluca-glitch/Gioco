@@ -262,14 +262,13 @@ function syncGameUI() {
     else if (pctHp > 25) { hpBarElement.style.backgroundColor = "#ff9f43"; hpBarElement.style.boxShadow = "0 0 10px #ff9f43"; } 
     else { hpBarElement.style.backgroundColor = "#ff4757"; hpBarElement.style.boxShadow = "0 0 12px #ff4757"; }
 
-    // GESTIONE INVENTARIO AVANZATA: Assegnazione dinamica delle classi di rarità in base al Tier
     const slotW = document.getElementById("weaponEq").parentElement;
     const slotD = document.getElementById("defenseEq").parentElement;
     const slotB = document.getElementById("bootsEq").parentElement;
     const slotR = document.getElementById("ringEq").parentElement;
 
     const applyRarityClass = (element, index) => {
-        element.className = ""; // Ripulisce le vecchie classi
+        element.className = ""; 
         if (index >= 30) element.classList.add("rarity-leggendario");
         else if (index >= 18) element.classList.add("rarity-epico");
         else if (index >= 8) element.classList.add("rarity-raro");
@@ -299,10 +298,10 @@ function syncGameUI() {
     else if (u >= 15) { classTitle.innerText = "Classe: Avventuriero"; classTitle.style.color = "#4cd137"; }
     else { classTitle.innerText = "Classe: Recluta"; classTitle.style.color = "#eccc68"; }
 }
-function update() {
-    if (!isGameRunning || isGamePaused) return; // Congela la logica se il gioco è in pausa
 
-    // Controllo morte permanente: reset della run e dei cooldown dell'abilità
+function update() {
+    if (!isGameRunning || isGamePaused) return;
+
     if (player.hp <= 0) {
         isGameRunning = false; saveNewRecords(); localStorage.removeItem("offline_has_save");
         summaryFloor.innerText = currentFloor; summaryLevel.innerText = player.level;
@@ -314,7 +313,6 @@ function update() {
     if (skillActiveTimer > 0) skillActiveTimer--; if (skillCooldownTimer > 0) skillCooldownTimer--;
     if (levelUpFlashTimer > 0) levelUpFlashTimer--;
 
-    // Logica di cura progressiva se l'eroe sosta sopra la Fontana della Vita
     if (lifeFountain.active) {
         if (lifeFountain.healCooldown > 0) lifeFountain.healCooldown--;
         if (checkCollision(player, lifeFountain) && player.hp < player.maxHp && lifeFountain.healCooldown <= 0) {
@@ -324,7 +322,6 @@ function update() {
         }
     }
 
-    // Gestione del movimento tramite Joystick Mobile o Tastiera PC
     let safeBotIndex = Math.min(currentBotIndex, bootsTiers.length - 1);
     let speed = bootsTiers[safeBotIndex].speed;
     let nX = player.x, nY = player.y; let isMoving = false;
@@ -340,25 +337,20 @@ function update() {
         if (keys["KeyD"] || keys["ArrowRight"]) { nX += speed; player.dirX = 1; player.dirY = 0; isMoving = true; }
     }
 
-    // Rilevamento collisioni con i pilastri della mappa
     if (!walls.some(w => checkCollision({ x: nX, y: player.y, size: player.size }, w))) player.x = nX;
     if (!walls.some(w => checkCollision({ x: player.x, y: nY, size: player.size }, w))) player.y = nY;
 
     player.x = Math.max(0, Math.min(canvas.width - player.size, player.x)); player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
     if (autoAttackCooldown > 0) autoAttackCooldown--; isCurrentlyHitting = false; 
 
-    // Generazione della scia luminosa degli stivali
     if (isMoving && currentBotIndex >= 5) { bootTrail.push({ x: player.x + player.size/2 - 2, y: player.y + player.size/2 - 2, alpha: 20 }); }
     for (let i = bootTrail.length - 1; i >= 0; i--) { bootTrail[i].alpha--; if (bootTrail[i].alpha <= 0) bootTrail.splice(i, 1); }
 
-    // Passaggio al piano successivo tramite portale
     if (portal.active && checkCollision(player, portal)) { startNewFloor(currentFloor + 1); saveGameStateOffline(); return; }
 
-    // Consumo del tempo di vita di particelle e testi di danno
     for (let i = damageTexts.length - 1; i >= 0; i--) { damageTexts[i].y -= 0.6; damageTexts[i].life--; if (damageTexts[i].life <= 0) damageTexts.splice(i, 1); }
     for (let i = particles.length - 1; i >= 0; i--) { particles[i].x += particles[i].vx; particles[i].y += particles[i].vy; particles[i].life--; if (particles[i].life <= 0) particles.splice(i, 1); }
 
-    // Raccolta dei drop a terra (Cure e Oro)
     for (let i = drops.length - 1; i >= 0; i--) {
         if (checkCollision(player, drops[i])) {
             if (drops[i].type === "heal") { player.hp = Math.min(player.maxHp, player.hp + drops[i].amount); spawnDamageText(drops[i].x, drops[i].y, `+${drops[i].amount} HP`, "#2ed573"); }
@@ -367,13 +359,13 @@ function update() {
         }
     }
 
-    // Calcolo laser automatico per l'arma finale Excalibur
     let cD = weaponTiers[currentWepIndex].damage, cDef = armorTiers[currentArmIndex].defense;
+    
+    // CORRETTO: Cerca la parola chiave "Excalibur" parziale, funzionando su Excalibur, Excalibur Giga, ecc.
     let isExcaliburEquipped = (weaponTiers[currentWepIndex].name.includes("Excalibur"));
     if (isExcaliburEquipped) { laserTimer++; if (laserTimer >= 45) { laserTimer = 0; shootExcaliburLaser(cD); } }
     if (currentLaserTarget) { currentLaserTarget.alpha--; if (currentLaserTarget.alpha <= 0) currentLaserTarget = null; }
 
-    // Interazione ed apertura degli scrigni (con trappola Mimic)
     for (let i = treasures.length - 1; i >= 0; i--) {
         let t = treasures[i];
         if (checkCollision(player, t)) {
@@ -382,20 +374,18 @@ function update() {
                 monsters.push({ x: t.x, y: t.y, size: 22, hp: Math.floor(65 * diffMult), maxHp: Math.floor(65 * diffMult), touchDmg: Math.floor(13 * diffMult), reward: Math.floor(45 * diffMult), exp: Math.floor(50 * diffMult), type: "normal", color: "#8e44ad", attackCooldown: 0 });
                 spawnDeathParticles(t.x + t.size/2, t.y + t.size/2, "#8e44ad");
             } else {
-                let multExp = ringTiers[currentRngIndex].bonusExp;
-                let g = Math.floor(Math.random() * 15) + 20; player.gold += g; player.exp += Math.floor(15 * multExp); spawnDamageText(t.x, t.y, `+${g}💰`, "#ffd700"); checkLevelUp();
+                let nR = ringTiers[currentRngIndex].bonusExp;
+                let g = Math.floor(Math.random() * 15) + 20; player.gold += g; player.exp += Math.floor(15 * nR); spawnDamageText(t.x, t.y, `+${g}💰`, "#ffd700"); checkLevelUp();
             }
             treasures.splice(i, 1); saveGameStateOffline();
         }
     }
 
-    // Gestione del combattimento e dei danni subiti/inflitti
     for (let i = monsters.length - 1; i >= 0; i--) {
         let m = monsters[i]; if (m.attackCooldown === undefined) { m.attackCooldown = 0; } if (m.attackCooldown > 0) { m.attackCooldown--; }
         if (checkCollision(player, m)) {
-            if (skillActiveTimer > 0) {
-                // Invulnerabile
-            } else if (m.attackCooldown <= 0) {
+            if (skillActiveTimer > 0) {} 
+            else if (m.attackCooldown <= 0) {
                 let fixedDamage = m.type === "boss" ? Math.floor(player.maxHp * 0.30) : Math.floor(player.maxHp * 0.12);
                 player.hp -= fixedDamage; m.attackCooldown = 40;
                 spawnDamageText(player.x + 5, player.y - 12, `-${fixedDamage} HP`, "#ff4757"); screenShake = 6; 
@@ -410,7 +400,19 @@ function update() {
             }
         }
     }
-    spawnTimer++; let spawnCooldown = Math.max(18, 75 - (player.level * 9)); if (spawnTimer >= spawnCooldown) { spawnTimer = 0; spawnLogic(); }
+    // Avanzamento e cadenza temporale del timer interno di spawn
+    spawnTimer++; 
+    
+    // Algoritmo di calcolo del cooldown: riduce il tempo di spawn all'aumentare del livello del giocatore
+    let spawnCooldown = Math.max(18, 75 - (player.level * 9)); 
+    
+    // Se il timer raggiunge la soglia calcolata, azzera il contatore e inietta nuovi elementi nella mappa
+    if (spawnTimer >= spawnCooldown) { 
+        spawnTimer = 0; 
+        spawnLogic(); 
+    }
+    
+    // Richiamo ed allineamento obbligatorio per l'HUD dell'inventario, delle barre e delle scritte
     syncGameUI();
 }
 function draw() {

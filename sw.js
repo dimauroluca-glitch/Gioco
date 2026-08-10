@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neon-rpg-v43'; // Saltiamo a v30 per forzare la pulizia radicale della cache
+const CACHE_NAME = 'neon-rpg-v56';
 const ASSETS = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ self.addEventListener('activate', (e) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
-            return caches.delete(key); // Cancella i vecchi file JavaScript buggati
+            return caches.delete(key); // Distrugge i vecchi frammenti di codice
           }
         })
       );

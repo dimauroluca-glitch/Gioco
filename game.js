@@ -249,47 +249,49 @@ function spawnDeathParticles(x, y, color) { for (let i = 0; i < 16; i++) { parti
 function checkCollision(r1, r2) { return r1.x < r2.x + r2.size && r1.x + r1.size > r2.x && r1.y < r2.y + r2.size && r1.y + r1.size > r2.y; }
 function checkLevelUp() { if (player.exp >= player.nextExp) { player.exp -= player.nextExp; player.level++; player.nextExp = Math.floor(player.nextExp * 1.6); player.maxHp += 20; player.hp = player.maxHp; levelUpFlashTimer = 12; spawnDeathParticles(player.x + player.size/2, player.y + player.size/2, "#ffd700"); spawnDamageText(player.x + 5, player.y - 15, "LEVEL UP!", "#ffd700"); saveGameStateOffline(); } }
 function syncGameUI() {
-    // Sincronizzazione dei testi numerici dell'HUD principale
     hpLabel.innerText = Math.max(0, Math.floor(player.hp)); 
     maxHpLabel.innerText = player.maxHp; 
     levelLabel.innerText = player.level; 
     goldLabel.innerText = player.gold;
     
-    // Aggiornamento della barra della salute superiore (HTML)
     let pctHp = (player.hp / player.maxHp) * 100;
     const hpBarElement = document.getElementById("hpBarFill");
     hpBarElement.style.width = Math.max(0, pctHp) + "%";
 
-    // Gestione dinamica del colore della barra della vita superiore
-    if (pctHp > 50) {
-        hpBarElement.style.backgroundColor = "#2ed573"; // Verde Neon in salute
-        hpBarElement.style.boxShadow = "0 0 10px #2ed573";
-    } else if (pctHp > 25) {
-        hpBarElement.style.backgroundColor = "#ff9f43"; // Giallo/Arancio sotto il 50%
-        hpBarElement.style.boxShadow = "0 0 10px #ff9f43";
-    } else {
-        hpBarElement.style.backgroundColor = "#ff4757"; // Rosso Allarme sotto il 25%
-        hpBarElement.style.boxShadow = "0 0 12px #ff4757";
-    }
+    if (pctHp > 50) { hpBarElement.style.backgroundColor = "#2ed573"; hpBarElement.style.boxShadow = "0 0 10px #2ed573"; } 
+    else if (pctHp > 25) { hpBarElement.style.backgroundColor = "#ff9f43"; hpBarElement.style.boxShadow = "0 0 10px #ff9f43"; } 
+    else { hpBarElement.style.backgroundColor = "#ff4757"; hpBarElement.style.boxShadow = "0 0 12px #ff4757"; }
 
-    // Allineamento testi dei Tier di equipaggiamento correnti
-    weaponEq.innerText = "⚔️" + weaponTiers[currentWepIndex].name; 
-    defenseEq.innerText = armorTiers[currentArmIndex].defense; 
-    bootsEq.innerText = "👟" + bootsTiers[currentBotIndex].name; 
-    ringEq.innerText = "💍" + ringTiers[currentRngIndex].name; 
+    // GESTIONE INVENTARIO AVANZATA: Assegnazione dinamica delle classi di rarità in base al Tier
+    const slotW = document.getElementById("weaponEq").parentElement;
+    const slotD = document.getElementById("defenseEq").parentElement;
+    const slotB = document.getElementById("bootsEq").parentElement;
+    const slotR = document.getElementById("ringEq").parentElement;
+
+    const applyRarityClass = (element, index) => {
+        element.className = ""; // Ripulisce le vecchie classi
+        if (index >= 30) element.classList.add("rarity-leggendario");
+        else if (index >= 18) element.classList.add("rarity-epico");
+        else if (index >= 8) element.classList.add("rarity-raro");
+        else element.classList.add("rarity-comune");
+    };
+
+    applyRarityClass(slotW, currentWepIndex); applyRarityClass(slotD, currentArmIndex);
+    applyRarityClass(slotB, currentBotIndex); applyRarityClass(slotR, currentRngIndex);
+
+    document.getElementById("weaponEq").innerText = weaponTiers[currentWepIndex].name; 
+    document.getElementById("defenseEq").innerText = armorTiers[currentArmIndex].defense + " Def"; 
+    document.getElementById("bootsEq").innerText = bootsTiers[currentBotIndex].name; 
+    document.getElementById("ringEq").innerText = ringTiers[currentRngIndex].name; 
+    
     floorTitle.innerText = `PIANO: ${currentFloor} (${regionData.name})`;
+    let pctExp = (player.exp / player.nextExp) * 100; expBarFill.style.width = pctExp + "%";
 
-    // Aggiornamento della barra dell'esperienza inferiore (HTML)
-    let pctExp = (player.exp / player.nextExp) * 100; 
-    expBarFill.style.width = pctExp + "%";
-
-    // Sincronizzazione scritte e timer sul pulsante ABIL mobile
     const bSkill = document.getElementById("btnSkill");
     if (skillActiveTimer > 0) { bSkill.innerText = "ATTIV"; bSkill.style.color = "#2ed573"; }
     else if (skillCooldownTimer > 0) { bSkill.innerText = Math.ceil(skillCooldownTimer / 60) + "s"; bSkill.style.color = "#ff4757"; }
     else { bSkill.innerText = "ABIL"; bSkill.style.color = "#00d2d3"; }
 
-    // Calcolo algoritmico del titolo di classe in base ai Tier totali
     let u = currentWepIndex + currentArmIndex + currentBotIndex + currentRngIndex;
     if (u >= 120) { classTitle.innerText = "Classe: Dio del Vuoto Cosmico"; classTitle.style.color = "#9b59b6"; }
     else if (u >= 80) { classTitle.innerText = "Classe: Imperatore Cyber"; classTitle.style.color = "#00d2d3"; }
@@ -416,109 +418,108 @@ function draw() {
     if (screenShake > 0) { let dx = (Math.random() - 0.5) * screenShake; let dy = (Math.random() - 0.5) * screenShake; ctx.translate(dx, dy); screenShake *= 0.9; if (screenShake < 0.5) screenShake = 0; }
     ctx.clearRect(0, 0, canvas.width, canvas.height); 
 
-    // Disegno delle linee neon della griglia di sfondo
+    // Disegno della griglia neon digitale ad alta precisione
     ctx.strokeStyle = regionData.grid; ctx.lineWidth = 1.5;
     for(let i=0; i<canvas.width; i+=30) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke(); }
     
-    // IL CUORE E IL SUO BAGLIORE VENGONO DISEGNATI SOLO E SOLTANTO SE LA FONTANA È ATTIVA
+    // NUOVO SPRITE: Fontana della Vita Cyber-Geometrica con Nucleo ed Anello pulsante
     if (lifeFountain.active) {
         ctx.save(); ctx.shadowBlur = 20; ctx.shadowColor = "#ff4757";
-        let radGrad = ctx.createRadialGradient(lifeFountain.x+16, lifeFountain.y+16, 2, lifeFountain.x+16, lifeFountain.y+16, 20);
-        radGrad.addColorStop(0, "#fff"); radGrad.addColorStop(0.4, "rgba(255, 71, 87, 0.4)"); radGrad.addColorStop(1, "rgba(255, 71, 87, 0)");
+        let radGrad = ctx.createRadialGradient(lifeFountain.x+16, lifeFountain.y+16, 1, lifeFountain.x+16, lifeFountain.y+16, 20);
+        radGrad.addColorStop(0, "#ffffff"); radGrad.addColorStop(0.4, "rgba(255, 71, 87, 0.4)"); radGrad.addColorStop(1, "rgba(255, 71, 87, 0)");
         ctx.fillStyle = radGrad; ctx.beginPath(); ctx.arc(lifeFountain.x+16, lifeFountain.y+16, 20, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = "#ff4757"; ctx.lineWidth = 2; ctx.strokeRect(lifeFountain.x+4, lifeFountain.y+4, 24, 24); ctx.restore();
         
-        // Il testo del cuore si trova qui dentro, protetto dall'IF, così non scivolerà mai a 0,0
-        ctx.fillStyle = "#fff"; ctx.font = "bold 8px monospace"; ctx.fillText("♥", lifeFountain.x + 13, lifeFountain.y + 19);
+        // Struttura cross-vettore interna dello sprite
+        ctx.strokeStyle = "#ff4757"; ctx.lineWidth = 2; ctx.strokeRect(lifeFountain.x+4, lifeFountain.y+4, 24, 24);
+        ctx.beginPath(); ctx.moveTo(lifeFountain.x+16, lifeFountain.y+4); ctx.lineTo(lifeFountain.x+16, lifeFountain.y+28); ctx.moveTo(lifeFountain.x+4, lifeFountain.y+16); ctx.lineTo(lifeFountain.x+28, lifeFountain.y+16); ctx.stroke();
+        ctx.restore();
+        
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 9px monospace"; ctx.fillText("♥", lifeFountain.x + 12, lifeFountain.y + 19);
     }
     // Chiusura grafica del testo interno della fontana Cuore
     ctx.fillStyle = "#fff"; ctx.font = "bold 8px monospace"; ctx.fillText("♥", lifeFountain.x + 13, lifeFountain.y + 19);
 
            // RIMOSSO COMPLETAMENTE: Il frammento orfano che scriveva il cuore in alto a sinistra è stato eliminato al 100%!
 
-    bootTrail.forEach(b => { ctx.fillStyle = "rgba(0, 210, 211, " + (b.alpha / 20) + ")"; ctx.fillRect(b.x, b.y, 4, 4); });
+         bootTrail.forEach(b => { ctx.fillStyle = "rgba(0, 210, 211, " + (b.alpha / 25) + ")"; ctx.fillRect(b.x + (Math.random()-0.5)*2, b.y + (Math.random()-0.5)*2, 3, 3); });
 
-    // Disegno pilastri con nucleo energetico lucente
+    // Scenario: Pilastri energetici tridimensionali con nucleo
     walls.forEach(w => { 
-        ctx.fillStyle = "#1e272e"; ctx.fillRect(w.x, w.y, w.size, w.size);
+        ctx.fillStyle = "#090d16"; ctx.fillRect(w.x, w.y, w.size, w.size);
         ctx.save(); ctx.shadowBlur = 12; ctx.shadowColor = regionData.wallGlow;
         ctx.fillStyle = regionData.wallTop; ctx.fillRect(w.x + 4, w.y + 4, w.size - 8, w.size - 8);
-        ctx.fillStyle = "#fff"; ctx.fillRect(w.x + w.size/2 - 2, w.y + w.size/2 - 2, 4, 4); ctx.restore();
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(w.x + w.size/2 - 2, w.y + w.size/2 - 2, 4, 4); ctx.restore();
     });
     
-    // Disegno del portale ad anello ciano pulsante
+    // Portale di fine livello
     if (portal.active) {
         ctx.save(); ctx.shadowBlur = 25; ctx.shadowColor = "#00d2d3";
-        let portGrad = ctx.createRadialGradient(portal.x+20, portal.y+20, 2, portal.x+20, portal.y+20, 22);
-        portGrad.addColorStop(0, "#fff"); portGrad.addColorStop(0.3, "rgba(0, 210, 211, 0.5)"); portGrad.addColorStop(1, "rgba(5, 7, 11, 0)");
-        ctx.fillStyle = portGrad; ctx.beginPath(); ctx.arc(portal.x+20, portal.y+20, 22, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        let portGrad = ctx.createRadialGradient(portal.x+20, portal.y+20, 1, portal.x+20, portal.y+20, 22);
+        portGrad.addColorStop(0, "#ffffff"); portGrad.addColorStop(0.3, "rgba(0, 210, 211, 0.5)"); portGrad.addColorStop(1, "rgba(3, 5, 8, 0)");
+        ctx.fillStyle = portGrad; ctx.beginPath(); ctx.arc(portal.x+20, portal.y+20, 22, 0, Math.PI*2); ctx.fill(); ctx.restore();
     }
 
-    // Disegno degli scrigni del tesoro sfumati
+    // NUOVO SPRITE: Scrigni del Tesoro con fessura lucente e gradiente tridimensionale
     treasures.forEach(t => { 
-        ctx.save(); ctx.shadowBlur = 10; ctx.shadowColor = "#eccc68"; ctx.fillStyle = "#eccc68"; ctx.fillRect(t.x, t.y, t.size, t.size);
-        ctx.fillStyle = "#fff"; ctx.fillRect(t.x+5, t.y+5, t.size-10, t.size-10); ctx.restore();
+        ctx.save(); ctx.shadowBlur = 10; ctx.shadowColor = "#eccc68";
+        let boxGrad = ctx.createLinearGradient(t.x, t.y, t.x, t.y+t.size); boxGrad.addColorStop(0, "#ffd700"); boxGrad.addColorStop(1, "#9e511a");
+        ctx.fillStyle = boxGrad; ctx.fillRect(t.x, t.y, t.size, t.size);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(t.x+2, t.y+4, t.size-4, 3); // Fessura tecnologica superiore
+        ctx.restore();
     });
 
-    // Rendering dei drop rilasciati a terra
     drops.forEach(d => { 
         ctx.save(); ctx.shadowBlur = 12; ctx.shadowColor = d.color; ctx.fillStyle = d.color; 
         if(d.type === "heal") { ctx.beginPath(); ctx.moveTo(d.x + d.size/2, d.y); ctx.lineTo(d.x + d.size, d.y + d.size/2); ctx.lineTo(d.x + d.size/2, d.y + d.size); ctx.lineTo(d.x, d.y + d.size/2); ctx.closePath(); ctx.fill(); } 
         else { ctx.fillRect(d.x, d.y, d.size, d.size); } ctx.restore(); 
     });
 
-    // Rendering grafico dei cubi mostro e dei boss
+    // NUOVI SPRITE NEMICI: Mostri e Boss con scocca a piastre sovrapposte e oscillazione vettoriale indotta
     monsters.forEach(m => {
+        let osc = Math.sin(Date.now() * 0.007 + m.x) * 1.5; // Leggera oscillazione organica automatica
         ctx.save(); ctx.shadowBlur = 15; ctx.shadowColor = m.type === "boss" ? regionData.bGlow : regionData.mGlow; 
-        ctx.fillStyle = m.color ? m.color : (m.type === "boss" ? regionData.bossColor : regionData.monsterColor); ctx.fillRect(m.x, m.y, m.size, m.size); ctx.restore();
-        ctx.fillStyle = m.type === "boss" ? "#ff4757" : "#ffffff"; ctx.fillRect(m.x + 4, m.y + 6, 3, 3); ctx.fillRect(m.x + m.size - 7, m.y + 6, 3, 3);
-        let barW = (m.hp / m.maxHp) * m.size; ctx.fillStyle = "rgba(255,71,87,0.4)"; ctx.fillRect(m.x, m.y - 7, m.size, 2); ctx.fillStyle = "#2ed573"; ctx.fillRect(m.x, m.y - 7, barW, 2);
+        
+        // Piastra 1: Armatura perimetrale scura di profondità
+        ctx.fillStyle = "#1e272e"; ctx.fillRect(m.x, m.y + osc, m.size, m.size);
+        
+        // Piastra 2: Nucleo colorato specifico di fazione
+        ctx.fillStyle = m.color ? m.color : (m.type === "boss" ? regionData.bossColor : regionData.monsterColor);
+        ctx.fillRect(m.x + 3, m.y + 3 + osc, m.size - 6, m.size - 6);
+        ctx.restore();
+        
+        // Piastra 3: Occhi elettronici luminescenti sdoppiati
+        ctx.fillStyle = m.type === "boss" ? "#ff4757" : "#ffffff"; ctx.fillRect(m.x + 5, m.y + 6 + osc, 3, 3); ctx.fillRect(m.x + m.size - 8, m.y + 6 + osc, 3, 3);
+        
+        // Barra della salute compatta posizionata sopra al mostro
+        let barW = (m.hp / m.maxHp) * m.size; ctx.fillStyle = "rgba(255,71,87,0.25)"; ctx.fillRect(m.x, m.y - 8 + osc, m.size, 2); ctx.fillStyle = "#2ed573"; ctx.fillRect(m.x, m.y - 8 + osc, barW, 2);
     });
 
-    // Disegno degli effetti di attacco (fendente e laser Excalibur)
-    if (currentLaserTarget) { ctx.save(); ctx.shadowBlur = 20; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "rgba(0, 210, 211, " + (currentLaserTarget.alpha / 15) + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(currentLaserTarget.px, currentLaserTarget.py); ctx.lineTo(currentLaserTarget.mx, currentLaserTarget.my); ctx.stroke(); ctx.restore(); }
+    if (currentLaserTarget) { ctx.save(); ctx.shadowBlur = 20; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "rgba(0, 210, 211, 0.4)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(currentLaserTarget.px, currentLaserTarget.py); ctx.lineTo(currentLaserTarget.mx, currentLaserTarget.my); ctx.stroke(); ctx.restore(); }
     if (isCurrentlyHitting) { ctx.save(); ctx.shadowBlur = 22; ctx.shadowColor = "#00d2d3"; ctx.fillStyle = "rgba(0, 210, 211, 0.35)"; ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 1.6, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     
-    // Gestione ed emissione delle barriere scudo visive attorno all'eroe
     ctx.save();
     if (skillActiveTimer > 0) { 
         ctx.shadowBlur = 25; ctx.shadowColor = "#00d2d3"; ctx.strokeStyle = "#00d2d3"; ctx.lineWidth = 3.5; 
         ctx.beginPath(); ctx.arc(player.x + player.size/2, player.y + player.size/2, player.size * 1.1 + Math.sin(Date.now()*0.025)*2, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = "rgba(0, 210, 211, 0.1)"; ctx.fill();
-    } else if (currentRngIndex > 0) { 
-        ctx.shadowBlur = 25; ctx.shadowColor = "#ff007f"; 
-    } else { 
-        ctx.shadowBlur = 20; ctx.shadowColor = "#00ffcc"; 
-    }
+    } else if (currentRngIndex > 0) { ctx.shadowBlur = 25; ctx.shadowColor = "#ff007f"; } else { ctx.shadowBlur = 20; ctx.shadowColor = "#00ffcc"; }
     
-    // Calcolo della mini-barra dinamica sopra la testa del personaggio
     let pBarW = Math.max(0, (player.hp / player.maxHp) * player.size);
-    ctx.fillStyle = "rgba(255,71,87,0.3)"; ctx.fillRect(player.x, player.y - 10, player.size, 3);
-    
+    ctx.fillStyle = "rgba(255,71,87,0.3)"; ctx.fillRect(player.x, player.y - 11, player.size, 3);
     let pctHp = (player.hp / player.maxHp) * 100;
-    if (pctHp > 50) { ctx.fillStyle = "#2ed573"; }      // Verde
-    else if (pctHp > 25) { ctx.fillStyle = "#ff9f43"; } // Giallo
-    else { ctx.fillStyle = "#ff4757"; }                 // Rosso
-    ctx.fillRect(player.x, player.y - 10, pBarW, 3);
+    if (pctHp > 50) { ctx.fillStyle = "#2ed573"; } else if (pctHp > 25) { ctx.fillStyle = "#ff9f43"; } else { ctx.fillStyle = "#ff4757"; }
+    ctx.fillRect(player.x, player.y - 11, pBarW, 3);
 
-    // Corpo dell'eroe stratificato (Cavaliere Robot ad alta visibilità)
     ctx.fillStyle = "#1dd1a1"; ctx.fillRect(player.x, player.y, player.size, player.size); 
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(player.x + 5, player.y + 5, player.size - 10, player.size - 10);
-    ctx.restore(); 
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(player.x + 5, player.y + 5, player.size - 10, player.size - 10); ctx.restore(); 
 
     ctx.fillStyle = "#2f3542"; ctx.fillRect(player.x + 2, player.y + 2, player.size - 4, player.size / 2 - 1); 
-    ctx.fillStyle = "#ff9f43"; 
-    let offsetX = player.dirX * 4; let offsetY = player.dirY * 3;
-    ctx.fillRect(player.x + 4 + offsetX, player.y + 4 + offsetY, player.size - 8, 3);
+    ctx.fillStyle = "#ff9f43"; let offsetX = player.dirX * 4; let offsetY = player.dirY * 3; ctx.fillRect(player.x + 4 + offsetX, player.y + 4 + offsetY, player.size - 8, 3);
 
-    // Disegno delle particelle e dei testi dei danni fluttuanti
     particles.forEach(p => { ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); });
-    ctx.font = "bold 11px sans-serif"; damageTexts.forEach(t => { ctx.fillStyle = "#000"; ctx.fillText(t.text, t.x+1, t.y+1); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });
-    
-    // Lampo dorato a pieno schermo per il Level Up
+    ctx.font = "bold 11px sans-serif"; damageTexts.forEach(t => { ctx.fillStyle = "#000000"; ctx.fillText(t.text, t.x+1, t.y+1); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); });
     if (levelUpFlashTimer > 0) { ctx.fillStyle = "rgba(255, 215, 0, " + (levelUpFlashTimer / 12) * 0.45 + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
 
-    // Scurimento dello sfondo se il gioco è in pausa tattica (Tasto II)
     if (isGamePaused) {
         ctx.fillStyle = "rgba(3, 5, 8, 0.65)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "#ffd700"; ctx.font = "bold 16px monospace"; ctx.textAlign = "center";
@@ -527,7 +528,6 @@ function draw() {
     ctx.restore(); 
 }
 
-// Inizializzazione controlli menu e sincronizzazione finale dei prezzi
 if (localStorage.getItem("offline_has_save") === "true") { document.getElementById("startBtn").innerText = "CONTINUA AVVENTURA SALVATA"; }
 updateRecordsUI(); updateShopPrices();
 

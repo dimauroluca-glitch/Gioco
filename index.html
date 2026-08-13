@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -92,3 +93,99 @@
     <script src="game.js"></script>
 </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RPG Neon Dungeon - EndGame Edition</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Schermata Iniziale -->
+    <div id="startScreen" class="overlay">
+        <h1 class="neonText">NEON DUNGEON PRO</h1>
+        <p>Scala 100 piani. Sopravvivi alla tempesta a raggiera del Boss Divino finale.</p>
+        <button id="startBtn" class="actionBtn">CONTINUA AVVENTURA</button>
+    </div>
+
+    <!-- Schermata di Game Over -->
+    <div id="gameOverScreen" class="overlay hidden">
+        <h1 class="redNeonText">EROE CADUTO</h1>
+        <p>Run azzerata! Si riparte dal Piano 1, ma i tuoi record restano salvati.</p>
+        <div id="statsSummary">Piano Massimo: <span id="summaryFloor">1</span> | Livello: <span id="summaryLevel">1</span></div>
+        <br>
+        <button id="restartBtn" class="actionBtn redBtn">RICOMINCIA RUN</button>
+    </div>
+
+    <!-- NUOVA: Schermata di Vittoria Epica -->
+    <div id="victoryScreen" class="overlay hidden">
+        <h1 class="neonText" style="color: #feca57; text-shadow: 0 0 15px #feca57, 0 0 30px #ffd700;">DUNGEON COMPLETATO!</h1>
+        <p style="color: #fff;">Sei diventato una Divinità Neon Leggendaria. Hai conquistato il Piano 100!</p>
+        <div id="victoryStats" style="font-size: 16px; color: #00d2d3; margin-bottom: 25px;">Livello Finale: <span id="vicLevel">1</span> | Oro Accumulato: <span id="vicGold">0</span>💰</div>
+        <button id="victoryResetBtn" class="actionBtn" style="background: linear-gradient(135deg, #feca57 0%, #ff9f43 100%);">RITORNA AL MENU</button>
+    </div>
+
+    <!-- Schermata di Pausa -->
+    <div id="pauseScreen" class="overlay hidden">
+        <h1 class="neonText" style="color: #ffd700; text-shadow: 0 0 10px #ffd700;">GIOCO IN PAUSA</h1>
+        <p>L'azione è congelata.</p>
+        <button id="resumeBtn" class="actionBtn">RIPRENDI GIOCO</button>
+    </div>
+
+    <!-- Interfaccia di Gioco -->
+    <div id="topHeader">
+        <div id="floorTitle">PIANO: 1 (REGIONE: NEON)</div>
+        <button id="pauseBtn">Ⅱ</button>
+    </div>
+    <div id="classTitle">Classe: Recluta</div>
+
+    <div id="gameUi">
+        <div>HP: <span id="hpLabel">100</span>/<span id="maxHpLabel">100</span></div>
+        <div>LV: <span id="levelLabel">1</span></div>
+        <div>Oro: <span id="goldLabel">0</span></div>
+    </div>
+    
+    <div id="recordUi">
+        🏆 Record: PIANO <span id="bestFloor">1</span> | 💰 Oro Max: <span id="bestGold">0</span>
+    </div>
+
+    <div id="equipUi">
+        <div>⚔️ <span id="weaponEq">Legno</span></div>
+        <div>🛡️ +<span id="defenseEq">0</span> Def</div>
+        <div>👟 <span id="bootsEq">Normali</span></div>
+        <div>💍 <span id="ringEq">Nessuno</span></div>
+    </div>
+
+    <div id="canvasContainer">
+        <div id="hpBarContainer">
+            <div id="hpBarFill"></div>
+        </div>
+        <canvas id="gameCanvas" width="450" height="450"></canvas>
+        <div id="expBarContainer">
+            <div id="expBarFill"></div>
+        </div>
+    </div>
+
+    <!-- Negozio Equipaggiamento -->
+    <div id="shopUi">
+        <button class="shopBtn" id="buyPotion">🧪 Pozione (+50 HP)<br><span class="price">40 Oro</span></button>
+        <button class="shopBtn" id="buyWeapon">⚔️ Nuova Arma<br><span class="price" id="weaponPrice">80 Oro</span></button>
+        <button class="shopBtn" id="buyArmor">🛡️ Up Armatura<br><span class="price" id="armorPrice">70 Oro</span></button>
+        <button class="shopBtn" id="buyBoots">👟 Up Stivali<br><span class="price" id="bootsPrice">90 Oro</span></button>
+        <button class="shopBtn" id="buyRing" style="grid-column: span 2;">🧪 Abilità Passiva: Vampirismo (+HP a uccisione)<br><span class="price" id="ringPrice">150 Oro</span></button>
+    </div>
+
+    <div id="mobileControlsArea">
+        <div id="joystickZone"></div>
+        <div id="actionZone">
+            <button id="btnSkill">ABIL</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
+>>>>>>> 91ed8e997434d1eaf0d5a0dca74fd217d81ec9c3

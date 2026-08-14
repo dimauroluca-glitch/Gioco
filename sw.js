@@ -20,7 +20,7 @@ self.addEventListener('activate', (e) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
-            return caches.delete(key); // Distrugge i vecchi frammenti di codice
+            return caches.delete(key); 
           }
         })
       );

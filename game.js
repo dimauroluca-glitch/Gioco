@@ -177,7 +177,7 @@ function triggerSpecialSkill() {
     } 
 }
 
-// CORRETTO: jZone viene definita e creata prima di agganciare gli addEventListener per prevenire il blocco
+ 
 const jZone = document.getElementById("joystickZone");
 
 jZone.addEventListener("touchstart", (e) => { 
